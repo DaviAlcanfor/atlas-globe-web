@@ -77,7 +77,7 @@ export function createMockApi(delayMs = 150): AtlasApi {
     brief: (iso2) => wait(() => {
       if (iso2 !== 'BR') throw notFound(`No summary for ${iso2} yet`);
       return parse(S.CountryBrief, { tldr: 'O Brasil fica na América do Sul e tem Brasília como capital. Sua população é de 214 milhões de habitantes (2026).',
-        now: 'Os dados mais recentes indicam inflação de 5% (2025).', method: 'template+openai/gpt-6-luna', generated_at: '2026-11-13T00:00:00Z', sources: [] }, 'mock brief');
+        now: 'Os dados mais recentes indicam inflação de 5% (2025).', method: 'template', generated_at: '2026-11-13T00:00:00Z', sources: [] }, 'mock brief');
     }),
     // spec 008: two sample headlines so the page and the panel block render without the API
     news: () => wait(() => parse(S.NewsList, MOCK_NEWS, 'mock /v1/news')),
