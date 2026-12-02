@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import Link from 'next/link';
 import { api } from '../api';
 import { isNotFound } from '../api/client';
 import type { CountryDetail, Event, PolityDetail, Source } from '../api/types';
@@ -28,7 +29,7 @@ import { IdeologySection } from './Ideologies';
 import type { StateRef } from './Globe';
 import type { Subdivision } from '../api/types';
 import { Section } from './Section';
-import { PanelAnchor, PanelIndex } from './PanelIndex';
+import { PanelAnchor, PanelIndex, scrollPanelTo, type PanelSectionId } from './PanelIndex';
 import { Term } from './Term';
 import { splitLeaders } from '../lib/leaders';
 import { day, safeHref } from '../lib/url';
@@ -107,7 +108,7 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
   } else if (state.status !== 'ok') {
     body = <Skeleton />;
   } else {
-    body = <Details c={state.data} lat={lat} />;
+    body = <Details c={state.data} lat={lat} panel={panelRef} trade={tools?.trade} />;
   }
 
   return (
@@ -119,7 +120,7 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
           <h2>{title}</h2>
         </div>
         <div className="panel__actions">
-          {/* spec 030: phones only (half-height sheet <-> full screen) */}
+          {/* spec 030: phones, half-height sheet <-> full screen; plano §3.3: desktop, normal <-> wide reading mode */}
           <button className="icon-btn panel__grow" onClick={() => setFull((f) => !f)} aria-label={full ? 'Recolher painel' : 'Expandir painel'} aria-pressed={full}>
             {full ? <ArrowsIn size={16} weight="light" aria-hidden="true" /> : <ArrowsOut size={16} weight="light" aria-hidden="true" />}
           </button>
@@ -131,6 +132,28 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
       {subdivision && <SubdivisionCard key={subdivision.ref.id ?? subdivision.ref.name} name={subdivision.ref.name} facts={subdivision.facts} sources={subdivision.sources} onClose={() => onCloseSubdivision?.()} />}
       {body}
     </aside>
+  );
+}
+
+/**
+ * Plano §2.1 (páginas de países): questions that lead to what this panel and its pages already show. Nothing is answered here;
+ * each question opens the section (or page, or map action) where the data is. The trade question needs trade data.
+ */
+function PanelQuestions({ iso2, panel, trade }: { iso2: string; panel: RefObject<HTMLElement | null>; trade?: CountryTools['trade'] }) {
+  const go = (id: PanelSectionId) => panel.current && scrollPanelTo(panel.current, id);
+  const ask = (q: string, onClick: () => void) => <li key={q}><button type="button" className="pq__q" onClick={onClick}>{q}</button></li>;
+  return (
+    <section className="pq" aria-label="Perguntas para explorar">
+      <p className="pq__label">Perguntas para explorar</p>
+      <ul>
+        {trade && ask('Com quem o país mais negocia?', () => { if (!trade.on) trade.toggle(); go('painel-economia'); })}
+        {ask('Do que vive a economia do país?', () => go('painel-economia'))}
+        <li><Link className="pq__q" href={`/economia/${iso2.toLowerCase()}`}>Como a economia mudou nas últimas décadas?</Link></li>
+        {ask('Como vive o povo?', () => go('painel-sociedade'))}
+        {ask('Quem governa o país hoje?', () => go('painel-politica'))}
+        {ask('Que acontecimentos marcaram a história do país?', () => go('painel-historia'))}
+      </ul>
+    </section>
   );
 }
 
@@ -154,7 +177,7 @@ function PanelTools({ tools: { states, trade } }: { tools: CountryTools }) {
   );
 }
 
-function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
+function Details({ c, lat, panel, trade }: { c: CountryDetail; lat?: number; panel: RefObject<HTMLElement | null>; trade?: CountryTools['trade'] }) {
   const pop = c.population;
   const density = pop && c.area_km2 ? pop.value / c.area_km2 : null;
   const flag = safeHref(c.flag_url);
@@ -194,6 +217,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       </div>
       {c.summary && <p className="lead">{c.summary}</p>}
       <BriefSection iso2={c.iso2} />
+      <PanelQuestions iso2={c.iso2} panel={panel} trade={trade} />
 
       <div className="stats">
         <Stat label="População" value={pop && <CountUp value={pop.value} format={fmtInt} />}

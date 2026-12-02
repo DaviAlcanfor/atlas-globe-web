@@ -27,3 +27,10 @@ typecheck, vitest 100/100; Playwright: fluxo das 3 etapas (ano, URL, entidade ab
 ## Limitações
 - No celular, o guia e o painel da entidade juntos cobrem quase toda a tela.
 - As outras duas perguntas do plano (Brasil → China, economia do petróleo) ainda não existem.
+
+## Fase 3 (adiantado): perguntas no painel do país (plano §2.1, "páginas de países")
+Logo abaixo do "Em resumo": "Com quem o país mais negocia?" (liga as linhas de comércio e vai a Economia; só com dados de comércio),
+"Do que vive a economia do país?", "Como a economia mudou nas últimas décadas?" (abre `/economia/{iso2}`, com as séries), "Como vive
+o povo?", "Quem governa o país hoje?", "Que acontecimentos marcaram a história do país?". Nenhuma resposta é escrita aqui: cada pergunta
+leva aonde o dado já está. As perguntas não usam o nome do país (o artigo muda: "do Brasil", "da França", "de Portugal").
+Verificado com Playwright: cada pergunta leva ao título certo; a de comércio liga as linhas; a da economia abre `/economia/br`.

@@ -22,6 +22,14 @@ function offsetUnderHeader(panel: HTMLElement, el: HTMLElement): number {
   return el.getBoundingClientRect().top - panel.getBoundingClientRect().top - (header?.offsetHeight ?? 0);
 }
 
+/** Scrolls the panel so the anchor sits right under the sticky header. */
+export function scrollPanelTo(panel: HTMLElement, id: PanelSectionId) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  panel.scrollTo({ top: panel.scrollTop + offsetUnderHeader(panel, el), behavior: reduce ? 'auto' : 'smooth' });
+}
+
 export function PanelIndex({ panel }: { panel: RefObject<HTMLElement | null> }) {
   const [current, setCurrent] = useState<PanelSectionId>('painel-geral');
 
@@ -45,11 +53,8 @@ export function PanelIndex({ panel }: { panel: RefObject<HTMLElement | null> }) 
   }, [panel]);
 
   const go = (id: PanelSectionId) => {
-    const root = panel.current;
-    const el = document.getElementById(id);
-    if (!root || !el) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    root.scrollTo({ top: root.scrollTop + offsetUnderHeader(root, el), behavior: reduce ? 'auto' : 'smooth' });
+    if (!panel.current) return;
+    scrollPanelTo(panel.current, id);
     setCurrent(id);
   };
 

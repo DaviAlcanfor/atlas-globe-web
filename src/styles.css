@@ -120,6 +120,13 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .pindex__btn:hover { color: var(--c-text); border-color: var(--c-line-strong); }
 .pindex__btn[aria-current='true'] { color: var(--c-ice); border-color: var(--c-ice); }
 .panel-anchor { display: block; height: 0; }
+/* plano §2.1: questions that lead into the panel */
+.pq { margin: 14px 0 4px; }
+.pq__label { margin: 0 0 4px; font: 500 11px/1.4 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-text-dim); }
+.pq ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.panel .pq__q { display: inline-block; padding: 6px 10px; font: 400 13px/1.3 var(--f-sans); color: var(--c-text); text-decoration: none; background: none; border: 1px solid var(--c-line-strong); border-radius: var(--r); cursor: pointer; text-align: left; }
+.panel .pq__q:hover { border-color: var(--c-ice); color: var(--c-ice-bright); }
+.pq__q:focus-visible { outline: 1px solid var(--c-focus); outline-offset: 2px; }
 /* plano §3.4: "Estados" / "Comércio" in the panel header */
 .ptools { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: -4px; }
 .ptool { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r); background: none; color: var(--c-text-dim); font: 500 11px/1 var(--f-mono); cursor: pointer; }
@@ -373,7 +380,12 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .load-error { position: fixed; z-index: var(--z-overlay); top: 96px; left: 24px; right: 24px; max-width: 640px; padding: 10px 14px; border-left: 2px solid var(--c-signal); background: var(--c-panel-solid); color: var(--c-text); font-size: 13px; }
 
 /* spec 030: menu button and panel expand exist only on phones */
-.panel__grow, .rail__group--phone { display: none; }
+.rail__group--phone { display: none; }
+/* plano §3.3: on desktop "Expandir painel" is a reading mode for long text and tables; it covers the globe, nothing else moves */
+@media (min-width: 701px) {
+  .panel--full { width: min(1040px, calc(100vw - 32px)); z-index: var(--z-overlay); }
+  body:has(.panel--full) .layer-toggle__aside { display: none; } /* map legends would sit half under it */
+}
 @media (max-width: 700px) {
   /* top bar: [Camadas] [search]; title below it; legends at the bottom; the panel is a half-height sheet */
   .info-card { top: 64px; left: 16px; }
@@ -400,7 +412,6 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
   .panel__head { margin: -16px -16px 0; padding: 14px 16px 10px; top: -16px; }
   .panel h2 { font-size: 22px; }
   .panel--full { height: 100dvh; z-index: var(--z-overlay); }
-  .panel__grow { display: grid; }
   .panel:not(.panel--full) .pindex { display: none; } /* the half-height sheet has no room: the index shows once it is expanded */
   .panel .icon-btn { width: 40px; height: 40px; }
   .footer { display: none; } /* ponytail: attribution is hidden on phones; move into a menu/about panel in the polish phase */

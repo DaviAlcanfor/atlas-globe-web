@@ -32,4 +32,4 @@ sem instante de painel vazio.
 - [x] índice do painel
 - [x] controles por escopo
 - [x] carregamento por dependência + skeleton na troca
-- [ ] "Expandir painel" no desktop (plano §3.3): hoje só no celular
+- [x] "Expandir painel" no desktop (plano §3.3, 2026-12-02): modo de leitura de até 1040 px sobre o globo; as legendas do mapa somem enquanto isso
