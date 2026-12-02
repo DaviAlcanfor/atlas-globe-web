@@ -39,6 +39,7 @@ Regras:
 | 041 | [Tecnologia e chips (web)](041-tech-section.md) | sim (v1.15) | in progress |
 | 042 | [Wikipédia dentro da viagem no tempo](042-time-wikipedia.md) | sim (v1.16) | in progress |
 | 039 | [Chat: modos de resposta e "mostrar no mapa"](039-chat-modos.md) | sim | approved |
+| 043 | [Plano de evolução, fase 1: índice do painel, controles por escopo, carregamento](043-plano-fase-1.md) | não | done |
 
 Plano de execução e checklist: [PLAN.md](PLAN.md). Avaliação de stack: [ADR-001-stack.md](ADR-001-stack.md).
 
