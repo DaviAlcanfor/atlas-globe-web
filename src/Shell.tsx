@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
-import type { CountryDetail, GlossaryTerm, Source, Subdivision } from './api/types';
+import type { CountryDetail, Exploration, GlossaryTerm, Source, Subdivision } from './api/types';
 import type { StateRef } from './components/Globe';
 import { useAsync } from './hooks/useAsync';
 import { CountryPanel, type CountryTools } from './components/CountryPanel';
@@ -33,7 +33,6 @@ import { formatYear } from './lib/years';
 import { HistPanel, TimeBar } from './components/TimeTravel';
 import { SearchBox, type SearchItem } from './components/SearchBox';
 import { ExplorationGuide, StartHere } from './components/Exploration';
-import type { Exploration } from './lib/explorations';
 import { RankingLayer, rankColors } from './components/RankingLayer';
 import { AtlasProvider, countryPath, selectionFromPath, stateSlugFromPath, statePath, useAtlas } from './state';
 import { idOf } from './types';
@@ -365,7 +364,7 @@ function Chrome({ children }: { children: ReactNode }) {
             {globeRoute && guide && (
               <ExplorationGuide exploration={guide.ex} step={guide.step} onStep={(i) => goStep(guide.ex, i)} onClose={() => setGuide(null)} />
             )}
-            {globeRoute && !guide && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(ex) => goStep(ex, 0)} />}
+            {globeRoute && !guide && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(id) => { api.exploration(id).then((ex) => goStep(ex, 0), () => {}); }} />}
             {timeMode && histProps && <HistPanel p={histProps} year={snapYear ?? year!} modern={modernByName.get(histProps.name)} onClose={() => setHistSel(null)} />}
             {!timeMode && <LayerToggle layer={layer}
               ranking={ranking && (

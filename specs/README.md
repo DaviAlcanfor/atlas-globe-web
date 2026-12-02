@@ -41,8 +41,8 @@ Regras:
 | 039 | [Chat: modos de resposta e "mostrar no mapa"](039-chat-modos.md) | sim | approved |
 | 043 | [Plano de evolução, fase 1: índice do painel, controles por escopo, carregamento](043-plano-fase-1.md) | não | done |
 | 044 | [Plano de evolução, fase 2: exploração guiada 1914, viagem no tempo com estética da época, ano escolhido × mapa](044-plano-fase-2.md) | não | done |
-| 045 | [Explorações guiadas lidas da API](045-editorial-explorations.md) | sim (CR-019) | draft |
-| 046 | [Comércio com um parceiro](046-trade-by-partner.md) | sim (CR-020) | draft |
+| 045 | [Explorações guiadas lidas da API](045-editorial-explorations.md) | sim (v1.17) | done |
+| 046 | [Comércio com um parceiro](046-trade-by-partner.md) | sim (v1.18) | approved |
 
 Plano de execução e checklist: [PLAN.md](PLAN.md). Avaliação de stack: [ADR-001-stack.md](ADR-001-stack.md).
 

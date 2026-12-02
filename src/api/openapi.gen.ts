@@ -89,6 +89,14 @@ export interface paths {
      */
     get: operations["entity_wikipedia_v1_entities__qid__wikipedia_get"];
   };
+  "/v1/explorations": {
+    /** Explorations */
+    get: operations["explorations_v1_explorations_get"];
+  };
+  "/v1/explorations/{exploration_id}": {
+    /** Exploration */
+    get: operations["exploration_v1_explorations__exploration_id__get"];
+  };
   "/v1/glossary": {
     /** List Glossary */
     get: operations["list_glossary_v1_glossary_get"];
@@ -513,6 +521,67 @@ export interface components {
       year_end: number | null;
       /** Year Start */
       year_start: number;
+    };
+    /** Exploration */
+    Exploration: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Steps */
+      steps: components["schemas"]["ExplorationStep"][];
+      /** Updated At */
+      updated_at: string;
+    };
+    /** ExplorationList */
+    ExplorationList: {
+      /** Items */
+      items: components["schemas"]["ExplorationSummary"][];
+    };
+    /** ExplorationSection */
+    ExplorationSection: {
+      /** Source Ids */
+      source_ids: string[];
+      /** Text */
+      text: string;
+    };
+    /** ExplorationStep */
+    ExplorationStep: {
+      /** Country */
+      country: string | null;
+      /** Entity */
+      entity: string | null;
+      /** Layer */
+      layer: ("content" | "regime" | "flags" | "geoguessr" | "ranking") | null;
+      /** Look */
+      look: string;
+      /** Rank */
+      rank: string | null;
+      /** Sections */
+      sections: components["schemas"]["ExplorationSection"][];
+      /** Title */
+      title: string;
+      view: components["schemas"]["ExplorationView"];
+      /** Year */
+      year: number | null;
+    };
+    /** ExplorationSummary */
+    ExplorationSummary: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+    };
+    /** ExplorationView */
+    ExplorationView: {
+      /** Altitude */
+      altitude: number;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
     };
     /** GlossaryList */
     GlossaryList: {
@@ -1846,6 +1915,39 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["WikipediaSummary"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Explorations */
+  explorations_v1_explorations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExplorationList"];
+        };
+      };
+    };
+  };
+  /** Exploration */
+  exploration_v1_explorations__exploration_id__get: {
+    parameters: {
+      path: {
+        exploration_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Exploration"];
         };
       };
       /** @description Validation Error */

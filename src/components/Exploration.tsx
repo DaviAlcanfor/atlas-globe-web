@@ -1,17 +1,22 @@
-// Plano §2.1: "Comece por aqui" on the home and the step-by-step guide of a guided exploration (content in lib/explorations.ts).
+// Plano §2.1 / spec 045 (v1.17): "Comece por aqui" on the home and the step-by-step guide of a guided exploration.
+// Text and sources come from GET /v1/explorations; a failure hides "Comece por aqui" (never invented text).
 import { useState } from 'react';
 import { Compass } from '@phosphor-icons/react/dist/csr/Compass';
 import { X } from '@phosphor-icons/react/dist/csr/X';
-import { EXPLORATIONS, type Exploration } from '../lib/explorations';
+import { api } from '../api';
+import type { Exploration } from '../api/types';
+import { useAsync } from '../hooks/useAsync';
 import { safeHref } from '../lib/url';
 
-export function StartHere({ onStart }: { onStart: (e: Exploration) => void }) {
+export function StartHere({ onStart }: { onStart: (id: string) => void }) {
+  const list = useAsync(() => api.explorations(), 'explorations');
+  if (list.status !== 'ok' || !list.data.length) return null;
   return (
     <section className="start-here" aria-label="Comece por aqui">
       <p className="start-here__label"><Compass size={14} weight="light" aria-hidden="true" /> Comece por aqui</p>
       <ul>
-        {EXPLORATIONS.map((e) => (
-          <li key={e.id}><button type="button" className="start-here__q" onClick={() => onStart(e)}>{e.question}</button></li>
+        {list.data.map((e) => (
+          <li key={e.id}><button type="button" className="start-here__q" onClick={() => onStart(e.id)}>{e.question}</button></li>
         ))}
       </ul>
     </section>
@@ -28,6 +33,7 @@ interface GuideProps {
 export function ExplorationGuide({ exploration, step, onStep, onClose }: GuideProps) {
   const s = exploration.steps[step]!;
   const last = step === exploration.steps.length - 1;
+  const sourceById = new Map(exploration.sources.map((src) => [src.id, src]));
   // Phones with a panel open: the guide shrinks to title + buttons; "Ler a etapa" opens the text (CSS decides when it applies).
   const [reading, setReading] = useState(false);
   return (
@@ -41,14 +47,21 @@ export function ExplorationGuide({ exploration, step, onStep, onClose }: GuidePr
       <button type="button" className="guide__read more-btn" aria-expanded={reading} onClick={() => setReading((r) => !r)}>
         {reading ? 'Recolher' : 'Ler a etapa'}
       </button>
-      {s.body.map((p) => <p key={p.slice(0, 40)} className="guide__p">{p}</p>)}
+      {s.sections.map((sec) => (
+        <div key={sec.text.slice(0, 40)} className="guide__sec">
+          <p className="guide__p">{sec.text}</p>
+          {/* plano §2.3: each section says where it comes from */}
+          <p className="guide__src">
+            Fonte: {sec.source_ids.map((id, i) => {
+              const src = sourceById.get(id);
+              const href = safeHref(src?.url);
+              const title = src?.title ?? id;
+              return <span key={id}>{i > 0 && '; '}{href ? <a href={href} target="_blank" rel="noreferrer noopener">{title}</a> : title}</span>;
+            })}
+          </p>
+        </div>
+      ))}
       <p className="guide__look">{s.look}</p>
-      <p className="guide__src">
-        Fontes: {s.sources.map((src, i) => {
-          const href = safeHref(src.url);
-          return <span key={src.url}>{i > 0 && '; '}{href ? <a href={href} target="_blank" rel="noreferrer noopener">{src.title}</a> : src.title}</span>;
-        })}
-      </p>
       <div className="guide__nav">
         <button type="button" className="guide__btn" onClick={() => onStep(step - 1)} disabled={step === 0}>Anterior</button>
         {last

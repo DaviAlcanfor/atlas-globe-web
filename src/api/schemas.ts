@@ -35,6 +35,17 @@ export const WikipediaSummary = z.object({
   text: Str, lang: Str, title: Str, url: Str, license: Str, license_url: Str, attribution: Str,
   revision: z.number().int().nullable(), fetched_at: Str,
 });
+// ---- spec 045 (CR-019, v1.17): guided explorations, a source per section. ----
+export const ExplorationSummary = z.object({ id: Str, question: Str });
+export const ExplorationList = z.object({ items: z.array(ExplorationSummary) });
+export const ExplorationSection = z.object({ text: Str, source_ids: z.array(Str) });
+export const ExplorationView = z.object({ lat: z.number(), lng: z.number(), altitude: z.number() });
+export const ExplorationStep = z.object({
+  title: Str, year: z.number().int().nullable(), entity: NStr,
+  layer: z.enum(['content', 'regime', 'flags', 'geoguessr', 'ranking']).nullable(), rank: NStr, country: NStr,
+  view: ExplorationView, sections: z.array(ExplorationSection), look: Str,
+});
+export const Exploration = z.object({ id: Str, question: Str, steps: z.array(ExplorationStep), sources: z.array(Source), updated_at: Str });
 export const PolityDetail = PolitySummary.extend({
   start_precision: Precision,
   end_precision: Precision.nullable(),

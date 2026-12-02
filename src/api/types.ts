@@ -47,6 +47,9 @@ export type CurrencyHistory = z.infer<typeof S.CurrencyHistory>;
 export type CountryTrade = z.infer<typeof S.CountryTrade>;
 export type CountryTech = z.infer<typeof S.CountryTech>;
 export type WikipediaSummary = z.infer<typeof S.WikipediaSummary>;
+export type ExplorationSummary = z.infer<typeof S.ExplorationSummary>;
+export type Exploration = z.infer<typeof S.Exploration>;
+export type ExplorationStep = z.infer<typeof S.ExplorationStep>;
 
 /** Everything the UI needs from the API. Real client and mock adapter both implement it. */
 export interface AtlasApi {
@@ -88,4 +91,7 @@ export interface AtlasApi {
   tech(iso2: string): Promise<CountryTech>;
   /** Spec 042: Wikipedia lead of a historical entity by Wikidata Q-id; null = no article (the API answers 404). */
   entityWikipedia(qid: string): Promise<WikipediaSummary | null>;
+  /** Spec 045 (v1.17): guided explorations in curation order; any failure = "Comece por aqui" hidden. */
+  explorations(): Promise<ExplorationSummary[]>;
+  exploration(id: string): Promise<Exploration>;
 }

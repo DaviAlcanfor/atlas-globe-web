@@ -629,7 +629,7 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .guide__title { margin: 0 0 6px; font: 600 20px/1.2 var(--f-sans); letter-spacing: -0.01em; }
 .guide__p { margin: 6px 0; font-size: 14px; line-height: 1.55; }
 .guide__look { margin: 10px 0 6px; padding: 6px 10px; font-size: 13px; border-left: 2px solid var(--c-ice); color: var(--c-text); }
-.guide__src { margin: 8px 0 0; font: 400 11px/1.5 var(--f-mono); color: var(--c-text-faint); }
+.guide__src { margin: 2px 0 8px; font: 400 11px/1.5 var(--f-mono); color: var(--c-text-faint); }
 .guide__src a { color: var(--c-ice); }
 .guide__nav { position: sticky; bottom: -14px; display: flex; justify-content: space-between; gap: 8px; margin: 12px -16px -14px; padding: 10px 16px 14px; background: var(--c-panel-solid); border-top: 1px solid var(--c-line); }
 .guide__btn { padding: 8px 12px; font: 500 12px/1 var(--f-mono); color: var(--c-text); background: none; border: 1px solid var(--c-line-strong); border-radius: var(--r); cursor: pointer; }
