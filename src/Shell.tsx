@@ -372,7 +372,7 @@ function Chrome({ children }: { children: ReactNode }) {
                   ranking={rankData} error={rankReq.status === 'error' ? rankReq.error.message : undefined}
                   nameOf={(iso) => countryName(iso) ?? iso} onPick={setSelectedCountry} />
               )} onChange={setLayer} regimes={data.regimes} flagsLoading={flagsLoading}
-              trade={tools.trade?.on && tradeLines?.length ? { self: selfName ?? '', lines: tradeLines } : undefined}
+              trade={tools.trade?.on && tradeLines?.length ? { iso2: selectedCountry!, self: selfName ?? '', lines: tradeLines } : undefined}
               time={timeButton}
               pages={pageLinks.map((l) => <RailButton key={l.href} label={l.label} icon={l.icon} href={l.href} />)} />}
           </>

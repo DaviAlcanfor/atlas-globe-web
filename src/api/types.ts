@@ -46,6 +46,7 @@ export type CurrencyDetail = z.infer<typeof S.CurrencyDetail>;
 export type CurrencyHistory = z.infer<typeof S.CurrencyHistory>;
 export type CountryTrade = z.infer<typeof S.CountryTrade>;
 export type CountryTech = z.infer<typeof S.CountryTech>;
+export type PartnerTrade = z.infer<typeof S.PartnerTrade>;
 export type WikipediaSummary = z.infer<typeof S.WikipediaSummary>;
 export type ExplorationSummary = z.infer<typeof S.ExplorationSummary>;
 export type Exploration = z.infer<typeof S.Exploration>;
@@ -87,6 +88,8 @@ export interface AtlasApi {
   ideology(id: string): Promise<IdeologyDetail>;
   // spec 029 phase 2 (not in the contract yet): any failure, including the route not existing (404), = section and arcs hidden.
   trade(iso2: string): Promise<CountryTrade>;
+  /** Spec 046 (v1.18): products each way with one top partner; 404 outside the top destinations/origins. */
+  partnerTrade(iso2: string, partner: string): Promise<PartnerTrade>;
   // spec 041 (v1.15): empty `products` = no data, section hidden.
   tech(iso2: string): Promise<CountryTech>;
   /** Spec 042: Wikipedia lead of a historical entity by Wikidata Q-id; null = no article (the API answers 404). */

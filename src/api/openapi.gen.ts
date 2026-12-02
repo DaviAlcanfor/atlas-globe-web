@@ -70,6 +70,10 @@ export interface paths {
     /** Get Trade */
     get: operations["get_trade_v1_countries__iso2__trade_get"];
   };
+  "/v1/countries/{iso2}/trade/{partner}": {
+    /** Get Partner Trade */
+    get: operations["get_partner_trade_v1_countries__iso2__trade__partner__get"];
+  };
   "/v1/currencies/{code}": {
     /** Get Currency */
     get: operations["get_currency_v1_currencies__code__get"];
@@ -990,6 +994,25 @@ export interface components {
       /** Suspended */
       suspended: boolean;
     };
+    /** PartnerTrade */
+    PartnerTrade: {
+      /** Exports Usd */
+      exports_usd: number | null;
+      /** Imports Usd */
+      imports_usd: number | null;
+      /** Iso2 */
+      iso2: string;
+      /** Partner */
+      partner: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Top Exports */
+      top_exports: components["schemas"]["TradeProduct"][];
+      /** Top Imports */
+      top_imports: components["schemas"]["TradeProduct"][];
+      /** Year */
+      year: number;
+    };
     /** Party */
     Party: {
       /** Id */
@@ -1815,6 +1838,29 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["CountryTradeOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Partner Trade */
+  get_partner_trade_v1_countries__iso2__trade__partner__get: {
+    parameters: {
+      path: {
+        iso2: string;
+        partner: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PartnerTrade"];
         };
       };
       /** @description Validation Error */

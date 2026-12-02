@@ -51,6 +51,31 @@ export function Foot({ t }: { t: Pick<CountryTrade, 'sources'> & { year: number 
   );
 }
 
+/**
+ * Spec 046 (v1.18): what goes to one partner and what comes from it, top products each way (labels VERBATIM, as the MDIC licence
+ * requires), with the BACI attribution. 404 = the partner is outside the country's top partners, said as such.
+ */
+export function PartnerDetail({ iso2, partner, self }: { iso2: string; partner: string; self: string }) {
+  const s = useAsync(() => api.partnerTrade(iso2, partner), `${iso2}/${partner}`);
+  if (s.status === 'error') return <p className="partner__msg">Sem o detalhe por produto para este parceiro.</p>;
+  if (s.status !== 'ok') return <p className="partner__msg" role="status">Carregando o que vai e vem…</p>;
+  const t = s.data;
+  const name = nameOf(partner);
+  const side = (title: string, total: number | null, items: typeof t.top_exports) => total !== null && (
+    <>
+      <h3 className="partner__h">{title} · US$ {compact(total)}</h3>
+      <ShareList items={items.slice(0, 5).map((p) => ({ key: p.hs, label: p.label, share: p.share, value: p.value_usd }))} />
+    </>
+  );
+  return (
+    <div className="partner" aria-live="polite">
+      {side(`${self} vende para ${name}`, t.exports_usd, t.top_exports)}
+      {side(`${self} compra de ${name}`, t.imports_usd, t.top_imports)}
+      <Foot t={t} />
+    </div>
+  );
+}
+
 /** `fold` (panel): both blocks start closed; the economy page shows them open. */
 export function TradeSection({ iso2, fold }: { iso2: string; fold?: boolean }) {
   const s = useAsync(() => loadTrade(iso2), iso2);

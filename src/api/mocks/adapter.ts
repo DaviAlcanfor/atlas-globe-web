@@ -127,6 +127,8 @@ export function createMockApi(delayMs = 150): AtlasApi {
       if (!t) throw notFound(`No trade data for ${iso2}`);
       return parse(S.CountryTrade, t, `mock trade ${iso2}`);
     }),
+    // spec 046: no products-by-partner sample in the mock (never invented figures): the detail says it has nothing to show.
+    partnerTrade: (iso2, partner) => wait(() => { throw notFound(`No products by partner for ${iso2}/${partner} in the mock`); }),
     tech: (iso2) => wait(() => { // spec 041: JP only (illustrative figures); everyone else = no data, like the real API before the import
       const t = (tech as Record<string, unknown>)[iso2] ?? { year: null, products: [], sources: [] };
       return parse(S.CountryTech, t, `mock tech ${iso2}`);

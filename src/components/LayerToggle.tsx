@@ -7,6 +7,7 @@ import { Scales } from '@phosphor-icons/react/dist/csr/Scales';
 import { Stack } from '@phosphor-icons/react/dist/csr/Stack';
 import { Trophy } from '@phosphor-icons/react/dist/csr/Trophy';
 import { Hint } from './Hint';
+import { PartnerDetail } from './Trade';
 import type { TradeArcLine } from '../lib/tradeArcs';
 import { regimeGroups } from '../lib/regimes';
 import { STREETVIEW, STREETVIEW_SOURCE } from '../lib/streetview';
@@ -22,7 +23,7 @@ interface Props {
   onChange: (l: LayerId) => void;
   regimes: Map<string, string>;
   flagsLoading?: boolean; // the flag layer's atlas is still downloading
-  trade?: { self: string; lines: TradeArcLine[] }; // spec 029 phase 3: legend of the trade arcs, while they are on (toggled in the panel)
+  trade?: { iso2: string; self: string; lines: TradeArcLine[] }; // spec 029 phase 3: legend of the trade arcs, while they are on (toggled in the panel)
   ranking?: ReactNode; // spec 027: the ranking layer's controls, shown while that layer is on
   time: ReactNode; // the time travel button
   pages: ReactNode; // links to the site pages: listed in the menu on phones only (desktop has them at the top)
@@ -53,6 +54,7 @@ export function RailButton({ label, icon: Ico, pressed, onClick, href }: { label
 export function LayerToggle({ layer, onChange, regimes, flagsLoading, trade, ranking, time, pages }: Props) {
   const groups = regimeGroups(regimes);
   const [open, setOpen] = useState(false);
+  const [partner, setPartner] = useState<string | null>(null); // spec 046: the legend line opened
   const current = LAYERS.find((l) => l.id === layer)!;
   return (
     <div className="layer-toggle" data-open={open} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
@@ -93,7 +95,12 @@ export function LayerToggle({ layer, onChange, regimes, flagsLoading, trade, ran
             <h2 className="legend__h">Comércio de {trade.self} <Hint k="Comércio" text={COMERCIO_INFO} /></h2>
             <ul>
               {trade.lines.map((l) => (
-                <li key={l.iso}><span>{l.label}</span><span className="legend__n">{l.detail}</span></li>
+                <li key={l.iso}>
+                  <button type="button" className="legend__line" aria-expanded={partner === l.iso} onClick={() => setPartner((p) => (p === l.iso ? null : l.iso))}>
+                    <span>{l.label}</span><span className="legend__n">{l.detail}</span>
+                  </button>
+                  {partner === l.iso && <PartnerDetail iso2={trade.iso2} partner={l.iso} self={trade.self} />}
+                </li>
               ))}
             </ul>
           </section>
