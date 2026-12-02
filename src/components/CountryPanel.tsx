@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { api } from '../api';
 import { isNotFound } from '../api/client';
 import type { CountryDetail, Event, PolityDetail, Source } from '../api/types';
@@ -24,6 +24,7 @@ import { IdeologySection } from './Ideologies';
 import type { StateRef } from './Globe';
 import type { Subdivision } from '../api/types';
 import { Section } from './Section';
+import { PanelAnchor, PanelIndex } from './PanelIndex';
 import { Term } from './Term';
 import { splitLeaders } from '../lib/leaders';
 import { day, safeHref } from '../lib/url';
@@ -82,6 +83,7 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
   const state: typeof fetched = initial ? { status: 'ok', data: initial } : fetched;
   const title = state.status === 'ok' ? state.data.name : name;
   const [full, setFull] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
 
   let body: ReactNode;
   if (!inApi || (state.status === 'error' && isNotFound(state.error))) {
@@ -95,7 +97,7 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
   }
 
   return (
-    <aside lang="pt-BR" className={full ? 'panel bracketed panel--full' : 'panel bracketed'} aria-label={`Detalhes de ${title}`}>
+    <aside ref={panelRef} lang="pt-BR" className={full ? 'panel bracketed panel--full' : 'panel bracketed'} aria-label={`Detalhes de ${title}`}>
       <header className="panel__head">
         <h1 className="sr-only">Atlas: {title}</h1> {/* the page's only h1 (spec 037 B); the visible title is the h2 below it */}
         <div className="panel__title">
@@ -109,6 +111,7 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
           </button>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar painel"><X size={16} weight="light" aria-hidden="true" /></button>
         </div>
+        {state.status === 'ok' && inApi && <PanelIndex key={iso2} panel={panelRef} />}
       </header>
       {subdivision && <SubdivisionCard key={subdivision.ref.id ?? subdivision.ref.name} name={subdivision.ref.name} facts={subdivision.facts} sources={subdivision.sources} onClose={() => onCloseSubdivision?.()} />}
       {body}
@@ -143,6 +146,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
 
   return (
     <>
+      <PanelAnchor id="painel-geral" />
       <div className="hero">
         {flag ? <img className="flag" src={flag} alt={`Bandeira: ${c.name}`} /> : <div className="flag flag--none">sem bandeira</div>}
         <div>
@@ -164,6 +168,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
         <Stat label="Regime" value={c.regime && <Term id={c.regime_id}>{c.regime}</Term>} small foot={c.regime && !c.regime_id && 'texto não verificado'} />
       </div>
 
+      <PanelAnchor id="painel-economia" />
       <ProfileSection iso2={c.iso2} />
 
       {c.languages_spoken?.length ? <LanguagesSection items={c.languages_spoken} /> : (
@@ -174,6 +179,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       <Section title="Moedas">
         {c.currencies.length ? <ul className="chips">{c.currencies.map((x) => <li key={x.code} className="chips__li"><CurrencyChip cur={x} /></li>)}</ul> : <NoData />}
       </Section>
+      <PanelAnchor id="painel-politica" />
       <Section title="Organizações">
         <Chips items={c.memberships} render={(m) => <Term label={m}>{m}</Term>} />
       </Section>
@@ -193,6 +199,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       <IdeologySection iso2={c.iso2} />
       <PeopleSection iso2={c.iso2} />
 
+      <PanelAnchor id="painel-historia" />
       <Section title="História">
         <HistorySummary iso2={c.iso2} curated={c.timeline}
           renderTimeline={(events, sources) => <Timeline events={events} sources={sources.length ? sources : c.sources} />} />
