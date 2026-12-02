@@ -5,12 +5,13 @@
 import { tradeArcLines } from './lib/tradeArcs';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
 import type { CountryDetail, GlossaryTerm, Source, Subdivision } from './api/types';
 import type { StateRef } from './components/Globe';
 import { useAsync } from './hooks/useAsync';
-import { CountryPanel } from './components/CountryPanel';
+import { CountryPanel, type CountryTools } from './components/CountryPanel';
 import { loadTrade } from './components/Trade';
 import { Footer } from './components/Footer';
 import { InfoCard } from './components/InfoCard';
@@ -61,8 +62,9 @@ interface ShellCtx {
   data: ReturnType<typeof useAtlasData>['data'];
   state: { ref: StateRef; facts: Subdivision | undefined; sources: Source[] } | null; // spec 024: clicked state of the selected country
   clearState: () => void;
+  tools: CountryTools; // plano §3.4: "Estados" and "Comércio" act on the selected country, so they live in its panel
 }
-const ShellContext = createContext<ShellCtx>({ data: null, state: null, clearState: () => {} });
+const ShellContext = createContext<ShellCtx>({ data: null, state: null, clearState: () => {}, tools: {} });
 
 export function Shell({ children }: { children: ReactNode }) {
   return <AtlasProvider><Chrome>{children}</Chrome></AtlasProvider>;
@@ -226,8 +228,20 @@ function Chrome({ children }: { children: ReactNode }) {
   const terms = data?.glossary ?? NO_TERMS;
   const hoverFlag = hoveredCountry && data?.knownIds.has(hoveredCountry) ? flagPreviewUrl(hoveredCountry) : undefined;
 
+  const tools: CountryTools = {
+    states: selectedCountry ? { on: showStates, toggle: () => { if (showStates && stateSlug) clearState(); setShowStates((s) => !s); },
+      all: allStateFlags, setAll: setAllStateFlags } : undefined,
+    trade: selectedCountry && tradeLines?.length ? { on: tradeArcs, toggle: () => setTradeArcs((t) => !t) } : undefined,
+  };
+  const timeButton = <RailButton label="Viagem no tempo" icon={ClockCounterClockwise} onClick={enterTime} />;
+  const pageLinks = [
+    { href: '/noticias', label: 'Notícias', icon: Newspaper },
+    { href: '/economia', label: 'Economia', icon: CurrencyCircleDollar },
+    ...(terms.length > 0 ? [{ href: '/glossario', label: 'Glossário', icon: BookOpenText }] : []),
+  ];
+
   return (
-    <ShellContext.Provider value={{ data, state: pickedState ? { ref: pickedState, facts: factsOf(pickedState), sources: subsReq.status === 'ok' ? subsReq.data.sources : [] } : null, clearState }}>
+    <ShellContext.Provider value={{ data, state: pickedState ? { ref: pickedState, facts: factsOf(pickedState), sources: subsReq.status === 'ok' ? subsReq.data.sources : [] } : null, clearState, tools }}>
       <GlossaryProvider terms={terms} countryName={countryName} onPickCountry={setSelectedCountry}>
         {timeMode ? (
           <InfoCard label={histHover ? `Em ${formatYear(snapYear ?? year!)}` : 'Viagem no tempo'} name={histHover?.name ?? formatYear(snapYear ?? year!)} />
@@ -293,6 +307,12 @@ function Chrome({ children }: { children: ReactNode }) {
             />
             </GlobeBoundary>}
             </div>
+            {/* plano §3.4: site destinations at the top, beside the search (on phones they stay in the menu) */}
+            {globeRoute && !timeMode && (
+              <nav className="topnav" aria-label="Páginas">
+                {pageLinks.map((l) => <Link key={l.href} className="topnav__link" href={l.href}><l.icon size={15} weight="light" aria-hidden />{l.label}</Link>)}
+              </nav>
+            )}
             {globeRoute && searchItems.length > 0 && (
               <SearchBox items={searchItems} placeholder={timeMode ? 'Buscar Estado neste ano' : 'Buscar país'}
                 onPick={timeMode ? setHistSel : setSelectedCountry} />
@@ -320,14 +340,9 @@ function Chrome({ children }: { children: ReactNode }) {
                   ranking={rankData} error={rankReq.status === 'error' ? rankReq.error.message : undefined}
                   nameOf={(iso) => countryName(iso) ?? iso} onPick={setSelectedCountry} />
               )} onChange={setLayer} regimes={data.regimes} flagsLoading={flagsLoading}
-              states={selectedCountry ? { on: showStates, toggle: () => { if (showStates && stateSlug) clearState(); setShowStates((s) => !s); },
-                all: allStateFlags, setAll: setAllStateFlags } : undefined}
-              trade={selectedCountry && tradeLines?.length ? { on: tradeArcs, toggle: () => setTradeArcs((t) => !t), self: selfName ?? '', lines: tradeLines } : undefined}>
-              <RailButton label="Viagem no tempo" icon={ClockCounterClockwise} onClick={enterTime} />
-              <RailButton label="Notícias" icon={Newspaper} href="/noticias" />
-              <RailButton label="Economia" icon={CurrencyCircleDollar} href="/economia" />
-              {terms.length > 0 && <RailButton label="Glossário" icon={BookOpenText} href="/glossario" />}
-            </LayerToggle>}
+              trade={tools.trade?.on && tradeLines?.length ? { self: selfName ?? '', lines: tradeLines } : undefined}
+              time={timeButton}
+              pages={pageLinks.map((l) => <RailButton key={l.href} label={l.label} icon={l.icon} href={l.href} />)} />}
           </>
         )}
         {globeRoute && CHAT_ENABLED && <ChatDrawer onCountries={onChatCountries} />}
@@ -343,7 +358,7 @@ function Chrome({ children }: { children: ReactNode }) {
  * country; undefined = the server could not ask, so the panel fetches in the browser).
  */
 export function CountryRoute({ slug, initial }: { slug: string; initial: CountryDetail | null | undefined }) {
-  const { data, state, clearState } = useContext(ShellContext);
+  const { data, state, clearState, tools } = useContext(ShellContext);
   const { selectedCountry, setSelectedCountry } = useAtlas();
   const id = selectionFromPath(`/pais/${slug}`) ?? slug;
   // A click updates the selection before the new page arrives; the old panel steps aside instead of showing stale data.
@@ -353,7 +368,7 @@ export function CountryRoute({ slug, initial }: { slug: string; initial: Country
   const inApi = initial !== undefined ? initial !== null : data ? data.knownIds.has(id) : true;
   return (
     <CountryPanel key={id} iso2={id} name={initial?.name ?? polygonName ?? id} inApi={inApi} initial={initial ?? undefined} lat={feature?.properties.lat}
-      subdivision={state ?? undefined} onCloseSubdivision={clearState}
+      subdivision={state ?? undefined} onCloseSubdivision={clearState} tools={tools}
       onClose={() => setSelectedCountry(null)} />
   );
 }

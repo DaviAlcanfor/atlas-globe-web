@@ -57,6 +57,14 @@ body { background: var(--c-abyss); color: var(--c-text); font: 400 14px/1.5 var(
 /* spec 028: one vertical rail (bottom left), icon + name per button; its side panel (legend, ranking) opens to the right of it */
 .layer-toggle { position: fixed; z-index: var(--z-chrome); left: 24px; bottom: 48px; display: flex; align-items: flex-end; gap: 10px; max-width: calc(100vw - 48px); }
 .rail { display: flex; flex-direction: column; gap: 6px; }
+.layer-toggle__stack { display: flex; flex-direction: column; gap: 6px; }
+.layer-toggle[data-open='false'] .rail { display: none; }
+.layer-toggle__menu { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 12px 0 10px; font: 500 12px/1 var(--f-mono); color: var(--c-text); background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: var(--r); cursor: pointer; white-space: nowrap; }
+.layer-toggle__menu[aria-expanded='true'] { border-color: var(--c-ice); color: var(--c-ice); }
+.layer-toggle__menu:focus-visible { outline: 1px solid var(--c-focus); outline-offset: 2px; }
+.layer-toggle__current { color: var(--c-ice); }
+.layer-toggle__caret { margin-left: auto; transition: transform 0.15s; }
+.layer-toggle__menu[aria-expanded='true'] .layer-toggle__caret { transform: rotate(180deg); }
 .rail__group { display: flex; flex-direction: column; border: 1px solid var(--c-line-strong); border-radius: var(--r); background: var(--c-panel); }
 .rail__group > * + * { border-top: 1px solid var(--c-line); }
 .rail__btn {
@@ -111,6 +119,19 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .pindex__btn:hover { color: var(--c-text); border-color: var(--c-line-strong); }
 .pindex__btn[aria-current='true'] { color: var(--c-ice); border-color: var(--c-ice); }
 .panel-anchor { display: block; height: 0; }
+/* plano §3.4: "Estados" / "Comércio" in the panel header */
+.ptools { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: -4px; }
+.ptool { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--c-line-strong); border-radius: var(--r); background: none; color: var(--c-text-dim); font: 500 11px/1 var(--f-mono); cursor: pointer; }
+.ptool:hover { color: var(--c-text); }
+.ptool[aria-pressed='true'] { color: var(--c-abyss); background: var(--c-ice); border-color: var(--c-ice); }
+/* plano §3.4: site pages at the top right (left of the panel when it is open) */
+.topnav { position: fixed; z-index: var(--z-chrome); top: 20px; right: 24px; display: flex; gap: 4px; }
+/* with the panel open (or a mid-size screen) the search takes the top row: the links go one row below, never under it */
+.globe-slot--panel ~ .topnav { top: 66px; right: calc(var(--panel-w) + 40px); }
+@media (max-width: 1100px) { .topnav { top: 66px; } }
+.topnav__link { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; font: 500 12px/1 var(--f-mono); color: var(--c-text-dim); text-decoration: none; background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: var(--r); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.topnav__link:hover { color: var(--c-text); }
+.topnav__link:focus-visible { outline: 1px solid var(--c-focus); outline-offset: 2px; }
 .panel p { margin: 6px 0; }
 .panel a { color: var(--c-ice); text-underline-offset: 3px; }
 
@@ -350,7 +371,7 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .load-error { position: fixed; z-index: var(--z-overlay); top: 96px; left: 24px; right: 24px; max-width: 640px; padding: 10px 14px; border-left: 2px solid var(--c-signal); background: var(--c-panel-solid); color: var(--c-text); font-size: 13px; }
 
 /* spec 030: menu button and panel expand exist only on phones */
-.layer-toggle__menu, .panel__grow { display: none; }
+.panel__grow, .rail__group--phone { display: none; }
 @media (max-width: 700px) {
   /* top bar: [Camadas] [search]; title below it; legends at the bottom; the panel is a half-height sheet */
   .info-card { top: 64px; left: 16px; }
@@ -366,7 +387,9 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
   .layer-toggle__menu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .layer-toggle__menu[aria-expanded='true'] { border-color: var(--c-ice); color: var(--c-ice); }
   .rail { position: fixed; z-index: var(--z-overlay); top: 60px; left: 16px; width: min(260px, calc(100vw - 32px)); max-height: calc(100dvh - 76px); overflow-y: auto; }
-  .layer-toggle[data-open='false'] .rail { display: none; }
+  .layer-toggle__time, .topnav { display: none; }
+  .rail__group--phone { display: flex; }
+  .layer-toggle__current { display: none; } /* the phone button is narrow: the layer shows as the icon */
   .rail__group { background: var(--c-panel-solid); }
   .rail__btn { height: 44px; font-size: 13px; }
   .layer-toggle__aside { position: fixed; z-index: var(--z-chrome); left: 16px; right: 16px; bottom: 12px; max-width: none; max-height: 38dvh; overflow-y: auto; }

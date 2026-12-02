@@ -9,6 +9,10 @@ import { STREETVIEW } from '../lib/streetview';
 import { X } from '@phosphor-icons/react/dist/csr/X';
 import { ArrowsIn } from '@phosphor-icons/react/dist/csr/ArrowsIn';
 import { ArrowsOut } from '@phosphor-icons/react/dist/csr/ArrowsOut';
+import { ArrowsLeftRight } from '@phosphor-icons/react/dist/csr/ArrowsLeftRight';
+import { Flag } from '@phosphor-icons/react/dist/csr/Flag';
+import { FlagPennant } from '@phosphor-icons/react/dist/csr/FlagPennant';
+import { SquaresFour } from '@phosphor-icons/react/dist/csr/SquaresFour';
 import { Hint } from './Hint';
 import { CountUp } from './CountUp';
 import { LabelIcon } from './icons';
@@ -30,6 +34,12 @@ import { splitLeaders } from '../lib/leaders';
 import { day, safeHref } from '../lib/url';
 import { formatRange, formatYear } from '../lib/years';
 
+/** plano §3.4: map actions that belong to the selected country, shown in its panel header. Absent = not available. */
+export interface CountryTools {
+  states?: { on: boolean; toggle: () => void; all: boolean; setAll: (all: boolean) => void }; // subdivisions on the globe
+  trade?: { on: boolean; toggle: () => void }; // trade arcs (spec 029 phase 3); only when the country has trade data
+}
+
 interface Props {
   iso2: string;
   name: string; // from the polygon, shown while loading and when the API has nothing
@@ -39,6 +49,7 @@ interface Props {
   subdivision?: { ref: StateRef; facts: Subdivision | undefined; sources?: Source[] }; // spec 024: clicked state
   onCloseSubdivision?: () => void;
   onClose: () => void;
+  tools?: CountryTools;
 }
 
 const nf = (n: number) => n.toLocaleString('pt-BR');
@@ -77,7 +88,7 @@ function Skeleton() {
   );
 }
 
-export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose }: Props) {
+export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose, tools }: Props) {
   // Not in the API's list (e.g. polygons without an ISO code) or already loaded on the server: nothing to fetch (key null = idle).
   const fetched = useAsync(() => api.country(iso2), inApi && !initial ? iso2 : null);
   const state: typeof fetched = initial ? { status: 'ok', data: initial } : fetched;
@@ -111,11 +122,32 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
           </button>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar painel"><X size={16} weight="light" aria-hidden="true" /></button>
         </div>
+        {tools && <PanelTools tools={tools} />}
         {state.status === 'ok' && inApi && <PanelIndex key={iso2} panel={panelRef} />}
       </header>
       {subdivision && <SubdivisionCard key={subdivision.ref.id ?? subdivision.ref.name} name={subdivision.ref.name} facts={subdivision.facts} sources={subdivision.sources} onClose={() => onCloseSubdivision?.()} />}
       {body}
     </aside>
+  );
+}
+
+function ToolButton({ label, icon: Ico, pressed, onClick }: { label: string; icon: typeof Flag; pressed: boolean; onClick: () => void }) {
+  return <button type="button" className="ptool" aria-pressed={pressed} onClick={onClick}><Ico size={14} weight="light" aria-hidden="true" />{label}</button>;
+}
+
+function PanelTools({ tools: { states, trade } }: { tools: CountryTools }) {
+  if (!states && !trade) return null;
+  return (
+    <div className="ptools" role="group" aria-label="Mostrar no mapa">
+      {states && <ToolButton label="Estados" icon={SquaresFour} pressed={states.on} onClick={states.toggle} />}
+      {trade && <ToolButton label="Comércio" icon={ArrowsLeftRight} pressed={trade.on} onClick={trade.toggle} />}
+      {states?.on && (
+        <>
+          <ToolButton label="Todas as bandeiras" icon={Flag} pressed={states.all} onClick={() => states.setAll(true)} />
+          <ToolButton label="Só a selecionada" icon={FlagPennant} pressed={!states.all} onClick={() => states.setAll(false)} />
+        </>
+      )}
+    </div>
   );
 }
 
