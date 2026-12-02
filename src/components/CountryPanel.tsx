@@ -50,6 +50,7 @@ interface Props {
   onCloseSubdivision?: () => void;
   onClose: () => void;
   tools?: CountryTools;
+  pending?: boolean; // the country's page is still on its way: show the skeleton, fetch nothing (the page brings the data)
 }
 
 const nf = (n: number) => n.toLocaleString('pt-BR');
@@ -88,16 +89,18 @@ function Skeleton() {
   );
 }
 
-export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose, tools }: Props) {
+export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose, tools, pending }: Props) {
   // Not in the API's list (e.g. polygons without an ISO code) or already loaded on the server: nothing to fetch (key null = idle).
-  const fetched = useAsync(() => api.country(iso2), inApi && !initial ? iso2 : null);
+  const fetched = useAsync(() => api.country(iso2), inApi && !initial && !pending ? iso2 : null);
   const state: typeof fetched = initial ? { status: 'ok', data: initial } : fetched;
   const title = state.status === 'ok' ? state.data.name : name;
   const [full, setFull] = useState(false);
   const panelRef = useRef<HTMLElement>(null);
 
   let body: ReactNode;
-  if (!inApi || (state.status === 'error' && isNotFound(state.error))) {
+  if (pending) {
+    body = <Skeleton />;
+  } else if (!inApi || (state.status === 'error' && isNotFound(state.error))) {
     body = <p className="empty">Ainda não há dados para este território.</p>;
   } else if (state.status === 'error') {
     body = <p role="alert" className="empty">Não foi possível carregar {name}: {state.error.message}</p>;

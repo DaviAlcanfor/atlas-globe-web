@@ -77,7 +77,7 @@ function Chrome({ children }: { children: ReactNode }) {
   const globeRoute = path !== '/glossario' && !path.startsWith('/moeda/') && !path.startsWith('/ideias/') && !path.startsWith('/economia') && !path.startsWith('/noticias'); // full-page routes skip the globe when opened directly
   const [wantGlobe, setWantGlobe] = useState(globeRoute);
   useEffect(() => { if (globeRoute) setWantGlobe(true); }, [globeRoute]);
-  const { data, error, apiError, progress } = useAtlasData(wantGlobe);
+  const { data, glossary, error, apiError, progress } = useAtlasData(wantGlobe);
   const [chunkReady, setChunkReady] = useState(false); // the globe's code (three.js chunk) has arrived
   useEffect(() => { if (wantGlobe) void import('./components/Globe').then(() => setChunkReady(true)); }, [wantGlobe]);
   const { hoveredCountry, selectedCountry, layer, setLayer, setHoveredCountry, setSelectedCountry } = useAtlas();
@@ -198,8 +198,10 @@ function Chrome({ children }: { children: ReactNode }) {
   // Search (spec 026 follow-up): present = countries by their pt-BR name; time travel = the entities of the snapshot on screen.
   const searchItems = useMemo<SearchItem[]>(() => {
     if (timeMode) return hist ? [...hist.props.values()].map((p) => ({ id: p.name_en, name: p.name })) : [];
-    return data ? data.features.filter((f) => f.properties.ISO2).map((f) => ({ id: idOf(f), name: data.names.get(idOf(f)) ?? f.properties.NAME, iso2: f.properties.ISO2 })) : [];
-  }, [timeMode, hist, data]);
+    if (data) return data.features.filter((f) => f.properties.ISO2).map((f) => ({ id: idOf(f), name: data.names.get(idOf(f)) ?? f.properties.NAME, iso2: f.properties.ISO2 }));
+    // plano §6.2: the search only needs the API list, so it works before the map files arrive
+    return (progress.countries ?? []).map((c) => ({ id: c.iso2, name: c.name, iso2: c.iso2 }));
+  }, [timeMode, hist, data, progress.countries]);
   // spec 027: ranking layer. Catalog and ranking are fetched only while the layer is on.
   const [rankId, setRankId] = useState('HDR.HDI');
   const ranking = layer === 'ranking' && !timeMode;
@@ -225,7 +227,8 @@ function Chrome({ children }: { children: ReactNode }) {
   const countryName = useCallback((iso2: string) => data?.names.get(iso2) ?? data?.features.find((f) => idOf(f) === iso2)?.properties.NAME, [data]);
   const name = active ? countryName(active) : undefined; // pt-BR name from the API, Natural Earth's English one as fallback
   const selectedName = selectedCountry ? countryName(selectedCountry) : undefined;
-  const terms = data?.glossary ?? NO_TERMS;
+  const terms = glossary ?? NO_TERMS;
+  const searchReady = progress.countries !== null; // the search only needs the API list (or its failure, then it searches the map)
   const hoverFlag = hoveredCountry && data?.knownIds.has(hoveredCountry) ? flagPreviewUrl(hoveredCountry) : undefined;
 
   const tools: CountryTools = {
@@ -254,17 +257,20 @@ function Chrome({ children }: { children: ReactNode }) {
           <LoadingScreen
             target={0.4 * progress.geo + 0.15 * (progress.countries ? 1 : 0) + 0.15 * (chunkReady ? 1 : 0)}
             rendering={!!data}
-            done={globeReady}
+            done={globeReady || (searchReady && !globeFailed)} // a failed globe keeps the screen: it is where the failure is explained
             failed={globeFailed}
             countries={progress.countries}
             steps={[
               { label: 'Mapas dos países', done: progress.geo >= 1 },
               { label: 'Lista de países (API)', done: progress.countries !== null },
-              { label: 'Glossário', done: progress.glossaryDone },
               { label: 'Globo 3D', done: globeReady },
             ]}
             onSkip={() => setSkipGlobe(true)}
           />
+        )}
+        {/* plano §6.2: the screen above leaves as soon as the search works; the globe keeps loading behind this note */}
+        {wantGlobe && searchReady && !globeReady && !globeFailed && !error && !skipGlobe && (
+          <p className="globe-wait" role="status"><span className="spinner" aria-hidden="true" /> Carregando o globo 3D…</p>
         )}
         {error && (
           <p className="load-error" role="alert">
@@ -361,11 +367,16 @@ export function CountryRoute({ slug, initial }: { slug: string; initial: Country
   const { data, state, clearState, tools } = useContext(ShellContext);
   const { selectedCountry, setSelectedCountry } = useAtlas();
   const id = selectionFromPath(`/pais/${slug}`) ?? slug;
-  // A click updates the selection before the new page arrives; the old panel steps aside instead of showing stale data.
-  if (selectedCountry !== id) return null;
+  // A click updates the selection before the new page arrives: the old panel gives way to a skeleton of the new one
+  // (plano §6.2) instead of showing stale data or nothing.
+  if (selectedCountry !== id) {
+    if (!selectedCountry) return null;
+    const pendingName = data?.names.get(selectedCountry) ?? data?.features.find((f) => idOf(f) === selectedCountry)?.properties.NAME ?? selectedCountry;
+    return <CountryPanel key={selectedCountry} iso2={selectedCountry} name={pendingName} inApi pending onClose={() => setSelectedCountry(null)} />;
+  }
   const feature = data?.features.find((f) => idOf(f) === id);
   const polygonName = feature?.properties.NAME;
-  const inApi = initial !== undefined ? initial !== null : data ? data.knownIds.has(id) : true;
+  const inApi = initial !== undefined ? initial !== null : data?.countriesReady ? data.knownIds.has(id) : true;
   return (
     <CountryPanel key={id} iso2={id} name={initial?.name ?? polygonName ?? id} inApi={inApi} initial={initial ?? undefined} lat={feature?.properties.lat}
       subdivision={state ?? undefined} onCloseSubdivision={clearState} tools={tools}

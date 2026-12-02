@@ -326,6 +326,7 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .spinner { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--c-line-strong); border-top-color: var(--c-ice); border-radius: 50%; vertical-align: -2px; }
 /* never blocks the site (behind the chrome, click-through): the page works while the globe gets ready */
 /* spec 028: blocks the whole screen (map, controls and panel) until the globe's first frame; the escape hatch is the button */
+.globe-wait { position: fixed; z-index: var(--z-chrome); left: 50%; bottom: 56px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px; font: 500 12px/1 var(--f-mono); color: var(--c-text-dim); background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: var(--r); }
 .loading-screen { position: fixed; inset: 0; z-index: var(--z-overlay); pointer-events: auto; display: grid; place-content: center; justify-items: center; padding: 24px; background: var(--c-abyss); font: 400 12px/1.4 var(--f-mono); letter-spacing: 0.08em; color: var(--c-text-dim); text-align: center; }
 .loading__stage { display: grid; justify-items: center; gap: 14px; width: min(560px, 100%); }
 .loading__brand { margin: 0; font: 500 11px/1 var(--f-mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--c-ice); }
