@@ -117,3 +117,18 @@ POST /v1/chat  body: { messages: ChatMessage[] /* 1..20, the last one role "user
 Model: `openai/gpt-6-luna` only (owner's decision), via the Vercel AI Gateway; the browser keeps the history and resends it.
 Limits are env-overridable (CHAT_PER_IP_HOUR, CHAT_PER_DAY, CHAT_MAX_TOOL_ROUNDS=6, CHAT_MAX_OUTPUT_TOKENS=1200).
 Clients must show the answer as AI-generated and list `done.sources`.
+
+## CR-019: editorial explorations (spec 045, 2026-12-02) — PROPOSTA, aguarda aprovação do dono
+Additive; two new read-only endpoints. Exact shapes: `specs/045-editorial-explorations.md` (API repo), "Contract delta".
+```
+GET /v1/explorations       -> { items: ExplorationSummary[] }
+GET /v1/explorations/{id}  -> Exploration          // unknown id -> 404
+```
+Every `ExplorationSection` carries `source_ids`; the importer refuses a section without a source.
+
+## CR-020: trade with one partner (spec 046, 2026-12-02) — PROPOSTA, aguarda aprovação do dono
+Additive; one new read-only endpoint. Exact shape: `specs/046-trade-by-partner.md` (API repo), "Contract delta".
+```
+GET /v1/countries/{iso2}/trade/{partner} -> PartnerTrade   // partner outside the country's top 10 -> 404
+```
+Data: BACI (CEPII), Etalab 2.0, the same source as spec 029; no new collection.
