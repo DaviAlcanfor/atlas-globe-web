@@ -174,16 +174,6 @@ function Chrome({ children }: { children: ReactNode }) {
     return () => { live = false; clearTimeout(t); };
   }, [snapYear, snaps]);
   const timeMode = year !== null && globeRoute;
-  // Plano §2.1: a guided exploration drives the time travel that already exists (year, framing, selected entity).
-  const [guide, setGuide] = useState<{ ex: Exploration; step: number } | null>(null);
-  const goStep = useCallback((ex: Exploration, step: number) => {
-    const s = ex.steps[step]!;
-    setSelectedCountry(null);
-    setHistSel(s.select); // kept by the snapshot loader when the entity exists in the new year
-    setYear(s.year);
-    setGuide({ ex, step });
-  }, [setSelectedCountry, setYear]);
-  useEffect(() => { if (!timeMode) setGuide(null); }, [timeMode]); // "Voltar ao presente" or a modern country ends it
   const enterTime = useCallback(() => { setSelectedCountry(null); setYear(DEFAULT_YEAR); }, [setSelectedCountry, setYear]);
   useEffect(() => { if (selectedCountry && year !== null) setYear(null); }, [selectedCountry]); // a modern country was opened: back to the present
   // spec 036 C: the URL carries year + entity while travelling. Also re-asserted after each route change: leaving /pais/ve for the
@@ -216,6 +206,26 @@ function Chrome({ children }: { children: ReactNode }) {
   }, [timeMode, hist, data, progress.countries]);
   // spec 027: ranking layer. Catalog and ranking are fetched only while the layer is on.
   const [rankId, setRankId] = useState('HDR.HDI');
+  // Plano §2.1: a guided exploration drives what already exists: time travel (year, framing, entity) for steps in the past,
+  // the layer, ranking indicator and selected country for steps in the present.
+  const [guide, setGuide] = useState<{ ex: Exploration; step: number } | null>(null);
+  const goStep = useCallback((ex: Exploration, step: number) => {
+    const s = ex.steps[step]!;
+    if (s.year !== null) {
+      setSelectedCountry(null);
+      setHistSel(s.entity); // kept by the snapshot loader when the entity exists in the new year
+      setYear(s.year);
+    } else {
+      setYear(null);
+      if (s.layer) setLayer(s.layer);
+      if (s.rank) setRankId(s.rank);
+      setSelectedCountry(s.country);
+    }
+    setGuide({ ex, step });
+  }, [setSelectedCountry, setYear, setLayer]);
+  const guideStep = guide ? guide.ex.steps[guide.step]! : null;
+  // Leaving time travel ("Voltar ao presente") ends an exploration whose step is in the past.
+  useEffect(() => { if (guideStep && guideStep.year !== null && !timeMode) setGuide(null); }, [timeMode, guideStep]);
   const ranking = layer === 'ranking' && !timeMode;
   const catalogReq = useAsync(() => api.indicators(), ranking ? 'indicators' : null);
   const rankReq = useAsync(() => api.indicatorRanking(rankId), ranking ? rankId : null);
@@ -322,7 +332,7 @@ function Chrome({ children }: { children: ReactNode }) {
               onReady={onGlobeReady}
               onFlagsLoading={setFlagsLoading}
               partners={inPast || !tradeArcs ? undefined : partners}
-              view={guide ? guide.ex.steps[guide.step]!.view : null}
+              view={guideStep ? guideStep.view : null}
             />
             </GlobeBoundary>}
             </div>
@@ -352,10 +362,10 @@ function Chrome({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
-            {timeMode && guide && (
+            {globeRoute && guide && (
               <ExplorationGuide exploration={guide.ex} step={guide.step} onStep={(i) => goStep(guide.ex, i)} onClose={() => setGuide(null)} />
             )}
-            {globeRoute && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(ex) => goStep(ex, 0)} />}
+            {globeRoute && !guide && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(ex) => goStep(ex, 0)} />}
             {timeMode && histProps && <HistPanel p={histProps} year={snapYear ?? year!} modern={modernByName.get(histProps.name)} onClose={() => setHistSel(null)} />}
             {!timeMode && <LayerToggle layer={layer}
               ranking={ranking && (

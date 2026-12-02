@@ -637,7 +637,10 @@ button:disabled, [aria-disabled='true'] { cursor: default; }
 .guide__btn--main { color: var(--c-abyss); background: var(--c-ice); border-color: var(--c-ice); }
 .guide__btn:focus-visible { outline: 1px solid var(--c-focus); outline-offset: 2px; }
 /* the guide is a column of its own: the globe takes the space to its right (and left of an open panel) */
-@media (min-width: 701px) { body:has(.guide) .globe-slot { left: 420px; } }
+@media (min-width: 701px) {
+  body:has(.guide) .globe-slot { left: 420px; }
+  body:has(.guide) .layer-toggle__aside { position: fixed; left: 436px; bottom: 48px; } /* legends and the ranking open beside the guide, not under it */
+}
 @media (max-width: 700px) {
   .start-here { left: 16px; right: 16px; bottom: 12px; width: auto; }
   .guide { top: 64px; left: 16px; right: 16px; width: auto; max-height: 34dvh; }
