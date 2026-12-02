@@ -25,7 +25,8 @@ typecheck, vitest 100/100; Playwright: fluxo das 3 etapas (ano, URL, entidade ab
 `?ano=1916`, celular sem scroll horizontal.
 
 ## Limitações
-- No celular, o guia e o painel da entidade juntos cobrem quase toda a tela.
+- ~~No celular, o guia e o painel da entidade juntos cobrem quase toda a tela.~~ Resolvido: com painel aberto, o guia mostra só título e
+  botões ("Ler a etapa" abre o texto) e o globo começa abaixo dele.
 - "O que o Brasil vende para a China?" não foi feita: a API não tem produto por parceiro (só produtos e destinos separados);
   exige ampliar o ETL do BACI e uma CR no contrato.
 
@@ -42,4 +43,5 @@ camada, indicador do ranking e país selecionado; as etapas no presente não cit
 fonte). Definições dos indicadores lidas na API do Banco Mundial (`NY.GDP.PETR.RT.ZS`, `TX.VAL.FUEL.ZS.UN`) em 2026-12-02.
 Durante uma exploração, legendas e ranking abrem à direita da coluna do guia. Verificado com Playwright (3 etapas, voltar, sair,
 e a exploração de 1914 continua igual).
-Limitação: na etapa 2, guia + ranking + painel deixam pouco globo visível em 1440 px.
+~~Limitação: na etapa 2, guia + ranking + painel deixam pouco globo visível.~~ Resolvido: a etapa 2 usa a camada Padrão (o painel já
+mostra os números) e a etapa 3 fecha o painel e volta ao ranking.

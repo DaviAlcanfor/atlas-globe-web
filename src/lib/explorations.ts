@@ -124,7 +124,7 @@ export const EXPLORATIONS: Exploration[] = [
       {
         title: 'Um exemplo: a Arábia Saudita',
         year: null,
-        layer: 'ranking',
+        layer: 'content', // the panel shows the numbers; the ranking list would cover the country
         rank: 'TX.VAL.FUEL.ZS.UN',
         country: 'SA',
         view: { lat: 24, lng: 42, altitude: 1.6 },
@@ -140,14 +140,14 @@ export const EXPLORATIONS: Exploration[] = [
         year: null,
         layer: 'ranking',
         rank: 'TX.VAL.FUEL.ZS.UN',
-        country: 'SA',
-        view: { lat: 24, lng: 42, altitude: 1.6 },
+        country: null,
+        view: { lat: 24, lng: 30, altitude: 2.2 },
         body: [
           'De vender combustível ao exterior. Quando quase toda a exportação é petróleo e a renda do petróleo é uma fatia grande do PIB, o dinheiro que entra no país ' +
             'depende do preço que o mundo paga pelo petróleo: a própria renda é calculada a partir desse preço.',
           'Os dois números se completam: o ranking mostra quem depende do petróleo para exportar; o painel mostra quanto essa renda pesa na economia inteira.',
         ],
-        look: 'Clique em outro país da lista do ranking e compare a renda do petróleo dele.',
+        look: 'Clique em outro país da lista do ranking e abra "Do que vive a economia" no painel dele para comparar.',
         sources: [WB('Oil rents (% of GDP)', 'NY.GDP.PETR.RT.ZS'), WB('Fuel exports (% of merchandise exports)', 'TX.VAL.FUEL.ZS.UN')],
       },
     ],
