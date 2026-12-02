@@ -62,6 +62,9 @@ export type ContractChecks = [
   Assert<Same<typeof S.CountryBrief, Gen['CountryBriefOut']>>,
   Assert<Same<typeof S.CountryTrade, Gen['CountryTradeOut']>>,
   Assert<Same<typeof S.CountryTech, Gen['CountryTechOut']>>,
+  Assert<Same<typeof S.PartnerTrade, Gen['PartnerTrade']>>,
   Assert<Same<typeof S.WikipediaSummary, Gen['WikipediaSummary']>>,
+  Assert<Same<typeof S.ExplorationList, Gen['ExplorationList']>>,
+  Assert<Same<typeof S.Exploration, Gen['Exploration']>>,
   Assert<Same<typeof S.ChatMessage, Gen['ChatMessage']>>,
 ];

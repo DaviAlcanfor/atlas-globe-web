@@ -46,7 +46,11 @@ export type CurrencyDetail = z.infer<typeof S.CurrencyDetail>;
 export type CurrencyHistory = z.infer<typeof S.CurrencyHistory>;
 export type CountryTrade = z.infer<typeof S.CountryTrade>;
 export type CountryTech = z.infer<typeof S.CountryTech>;
+export type PartnerTrade = z.infer<typeof S.PartnerTrade>;
 export type WikipediaSummary = z.infer<typeof S.WikipediaSummary>;
+export type ExplorationSummary = z.infer<typeof S.ExplorationSummary>;
+export type Exploration = z.infer<typeof S.Exploration>;
+export type ExplorationStep = z.infer<typeof S.ExplorationStep>;
 
 /** Everything the UI needs from the API. Real client and mock adapter both implement it. */
 export interface AtlasApi {
@@ -84,8 +88,13 @@ export interface AtlasApi {
   ideology(id: string): Promise<IdeologyDetail>;
   // spec 029 phase 2 (not in the contract yet): any failure, including the route not existing (404), = section and arcs hidden.
   trade(iso2: string): Promise<CountryTrade>;
+  /** Spec 046 (v1.18): products each way with one top partner; 404 outside the top destinations/origins. */
+  partnerTrade(iso2: string, partner: string): Promise<PartnerTrade>;
   // spec 041 (v1.15): empty `products` = no data, section hidden.
   tech(iso2: string): Promise<CountryTech>;
   /** Spec 042: Wikipedia lead of a historical entity by Wikidata Q-id; null = no article (the API answers 404). */
   entityWikipedia(qid: string): Promise<WikipediaSummary | null>;
+  /** Spec 045 (v1.17): guided explorations in curation order; any failure = "Comece por aqui" hidden. */
+  explorations(): Promise<ExplorationSummary[]>;
+  exploration(id: string): Promise<Exploration>;
 }

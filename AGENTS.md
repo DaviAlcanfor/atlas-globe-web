@@ -8,7 +8,7 @@ Stack: TypeScript (strict) + Next.js 16 App Router + React (function components/
 ## Commands
 - `npm run dev` — Next dev server (port 5173); `npm run build` + `npm start` — production build/server (port 5173)
 - `npm run build` — `next build` (type-checks the whole project with the local `tsc`); `npm run typecheck` — `tsc --noEmit` only
-- `npm run api:types [-- --check]` — regenerate `src/api/openapi.gen.ts` from `../atlas-api/openapi.generated.json` (fallback: deployed `/openapi.json`); `--check` fails if stale
+- `npm run api:types [-- --check]` — regenerate `src/api/openapi.gen.ts` from `../api/openapi.generated.json` (fallback: deployed `/openapi.json`); `--check` fails if stale
 - `npm test` — vitest
 - `npm run data` — ETL for modern geometry (`scripts/build-data.ts`)
 - `npm run smoke [-- <url>]` — headless check of a deployed build (default: production): API OK, no error banner, no console errors
@@ -56,7 +56,7 @@ Status: draft -> approved (only the user approves) -> in progress -> done. No fe
 New API fields are used only after the contract is updated; until then build on mock fixtures shaped like the spec's "Contract delta".
 
 ## Production
-Vercel (framework Next.js, forced by `vercel.json`): https://atlas-web-ruddy.vercel.app (API: https://atlas-api.fastapicloud.dev). A new front domain must be added to the API's
+Vercel (framework Next.js, forced by `vercel.json`): https://explore-atlas.vercel.app (old alias `atlas-web-ruddy.vercel.app` redirects there; API: https://atlas-api.fastapicloud.dev). A new front domain must be added to the API's
 `CORS_ORIGINS` on FastAPI Cloud (see the API repo's AGENTS.md); "Failed to fetch" with 200s in the API log = CORS.
 After each deploy: `npm run smoke`.
 

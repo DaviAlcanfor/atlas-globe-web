@@ -35,6 +35,17 @@ export const WikipediaSummary = z.object({
   text: Str, lang: Str, title: Str, url: Str, license: Str, license_url: Str, attribution: Str,
   revision: z.number().int().nullable(), fetched_at: Str,
 });
+// ---- spec 045 (CR-019, v1.17): guided explorations, a source per section. ----
+export const ExplorationSummary = z.object({ id: Str, question: Str });
+export const ExplorationList = z.object({ items: z.array(ExplorationSummary) });
+export const ExplorationSection = z.object({ text: Str, source_ids: z.array(Str) });
+export const ExplorationView = z.object({ lat: z.number(), lng: z.number(), altitude: z.number() });
+export const ExplorationStep = z.object({
+  title: Str, year: z.number().int().nullable(), entity: NStr,
+  layer: z.enum(['content', 'regime', 'flags', 'geoguessr', 'ranking']).nullable(), rank: NStr, country: NStr,
+  view: ExplorationView, sections: z.array(ExplorationSection), look: Str,
+});
+export const Exploration = z.object({ id: Str, question: Str, steps: z.array(ExplorationStep), sources: z.array(Source), updated_at: Str });
 export const PolityDetail = PolitySummary.extend({
   start_precision: Precision,
   end_precision: Precision.nullable(),
@@ -205,6 +216,12 @@ export const CountryTrade = z.object({
   year: z.number().int(), exports_usd: z.number(), imports_usd: z.number(),
   top_exports: z.array(z.object({ hs: Str, label: Str, value_usd: z.number(), share: z.number() })),
   top_destinations: z.array(TradeFlow), top_origins: z.array(TradeFlow), sources: z.array(Source),
+});
+// ---- spec 046 (CR-020, v1.18): products each way with one of the country's top partners. 404 = outside that cut. ----
+const TradeProduct = z.object({ hs: Str, label: Str, value_usd: z.number(), share: z.number() });
+export const PartnerTrade = z.object({
+  iso2: Str, partner: Str, year: z.number().int(), exports_usd: z.number().nullable(), imports_usd: z.number().nullable(),
+  top_exports: z.array(TradeProduct), top_imports: z.array(TradeProduct), sources: z.array(Source),
 });
 // ---- spec 041 (CR-017, v1.15; checked against CountryTechOut): technology and chips trade. year null / products [] = no data (block hidden). ----
 export const CountryTech = z.object({

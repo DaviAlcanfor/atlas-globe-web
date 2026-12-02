@@ -49,6 +49,8 @@ export function createClient(baseUrl: string, timeoutMs?: number): AtlasApi {
     search: async (text) => (await get(`/v1/search?q=${q(text)}`, S.SearchResults)).items,
     glossary: async () => (await get('/v1/glossary', S.GlossaryList)).items,
     leaders: async (iso2) => (await get(`/v1/countries/${q(iso2)}/leaders`, S.LeaderList)).items,
+    explorations: async () => (await get('/v1/explorations', S.ExplorationList)).items,
+    exploration: (id) => get(`/v1/explorations/${q(id)}`, S.Exploration),
     entityWikipedia: async (qid) => {
       try { return await get(`/v1/entities/${q(qid)}/wikipedia`, S.WikipediaSummary); } catch (e) { if (isNotFound(e)) return null; throw e; }
     },
@@ -75,6 +77,7 @@ export function createClient(baseUrl: string, timeoutMs?: number): AtlasApi {
     ideologies: (iso2) => get(`/v1/countries/${q(iso2)}/ideologies`, S.CountryIdeologies),
     ideology: (id) => get(`/v1/ideologies/${q(id)}`, S.IdeologyDetail),
     trade: (iso2) => get(`/v1/countries/${q(iso2)}/trade`, S.CountryTrade),
+    partnerTrade: (iso2, partner) => get(`/v1/countries/${q(iso2)}/trade/${q(partner)}`, S.PartnerTrade),
     tech: (iso2) => get(`/v1/countries/${q(iso2)}/tech`, S.CountryTech),
     currencyHistory: (code, vs, from, to) => {
       const p = new URLSearchParams({ vs: vs.join(',') });

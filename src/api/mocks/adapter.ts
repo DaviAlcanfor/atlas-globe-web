@@ -10,6 +10,7 @@ import ideologies from './ideologies.json';
 import trade from './trade.json';
 import tech from './tech.json';
 import wikipedia from './wikipedia.json';
+import explorations from './explorations.json'; // generated from api/content/explorations.yaml (spec 045)
 import { COUNTRIES, COUNTRY_SUMMARIES, GLOSSARY, LEADERS, LINKS, PEOPLE, POLITIES, SNAPSHOTS } from './fixtures';
 
 const MOCK_NEWS = {
@@ -77,7 +78,7 @@ export function createMockApi(delayMs = 150): AtlasApi {
     brief: (iso2) => wait(() => {
       if (iso2 !== 'BR') throw notFound(`No summary for ${iso2} yet`);
       return parse(S.CountryBrief, { tldr: 'O Brasil fica na América do Sul e tem Brasília como capital. Sua população é de 214 milhões de habitantes (2026).',
-        now: 'Os dados mais recentes indicam inflação de 5% (2025).', method: 'template+openai/gpt-6-luna', generated_at: '2026-11-13T00:00:00Z', sources: [] }, 'mock brief');
+        now: 'Os dados mais recentes indicam inflação de 5% (2025).', method: 'template', generated_at: '2026-11-13T00:00:00Z', sources: [] }, 'mock brief');
     }),
     // spec 008: two sample headlines so the page and the panel block render without the API
     news: () => wait(() => parse(S.NewsList, MOCK_NEWS, 'mock /v1/news')),
@@ -126,9 +127,17 @@ export function createMockApi(delayMs = 150): AtlasApi {
       if (!t) throw notFound(`No trade data for ${iso2}`);
       return parse(S.CountryTrade, t, `mock trade ${iso2}`);
     }),
+    // spec 046: no products-by-partner sample in the mock (never invented figures): the detail says it has nothing to show.
+    partnerTrade: (iso2, partner) => wait(() => { throw notFound(`No products by partner for ${iso2}/${partner} in the mock`); }),
     tech: (iso2) => wait(() => { // spec 041: JP only (illustrative figures); everyone else = no data, like the real API before the import
       const t = (tech as Record<string, unknown>)[iso2] ?? { year: null, products: [], sources: [] };
       return parse(S.CountryTech, t, `mock tech ${iso2}`);
+    }),
+    explorations: () => wait(() => Object.values(explorations).map((e) => parse(S.ExplorationSummary, { id: e.id, question: e.question }, 'mock explorations'))),
+    exploration: (id) => wait(() => {
+      const e = (explorations as Record<string, unknown>)[id];
+      if (!e) throw notFound(`Unknown exploration ${id}`);
+      return parse(S.Exploration, e, `mock exploration ${id}`);
     }),
     entityWikipedia: (qid) => wait(() => { // spec 042: sample leads; any other Q-id = no article (404 in the real API)
       const w = (wikipedia as Record<string, unknown>)[qid];

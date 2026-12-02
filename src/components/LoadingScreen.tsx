@@ -1,6 +1,7 @@
 'use client';
-// Loading screen (spec 021 item 7, spec 028): covers the whole screen until the globe draws its first frame, so the map and
-// its controls cannot be used before the globe exists. Real progress bar, the world's dot matrix lighting up with it, the stages
+// Loading screen (spec 021 item 7, spec 028): covers the whole screen while nothing is usable yet. Plano §6.2 reverses spec 028's
+// "wait for the globe": the screen leaves as soon as the search works (the API list) or the globe draws, whichever comes first,
+// and the globe keeps loading behind a small note (Shell). Real progress bar, the world's dot matrix lighting up with it, the stages
 // that are done, and a curiosity that changes every few seconds. After SLOW_MS (or when the globe fails) it offers a way in without the globe.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CountrySummary } from '../api/types';
@@ -8,7 +9,7 @@ import { FACTS } from '../lib/facts';
 import { LAND_COLS, LAND_ROWS } from '../lib/landmask';
 import { palette } from '../lib/palette';
 
-const SLOW_MS = 20000;
+const SLOW_MS = 8000; // plano §6.2: the way in without the globe should not take long to appear
 const FACT_MS = 6000;
 const RENDER_SHARE = 0.3; // the last step (first render) has no real signal: it creeps toward 85% of its share until the frame arrives
 

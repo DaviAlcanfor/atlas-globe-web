@@ -70,6 +70,10 @@ export interface paths {
     /** Get Trade */
     get: operations["get_trade_v1_countries__iso2__trade_get"];
   };
+  "/v1/countries/{iso2}/trade/{partner}": {
+    /** Get Partner Trade */
+    get: operations["get_partner_trade_v1_countries__iso2__trade__partner__get"];
+  };
   "/v1/currencies/{code}": {
     /** Get Currency */
     get: operations["get_currency_v1_currencies__code__get"];
@@ -88,6 +92,14 @@ export interface paths {
      * @description spec 042: Wikipedia summary of a historical-map entity by its Wikidata Q-id (the `wikidata` of a snapshot feature).
      */
     get: operations["entity_wikipedia_v1_entities__qid__wikipedia_get"];
+  };
+  "/v1/explorations": {
+    /** Explorations */
+    get: operations["explorations_v1_explorations_get"];
+  };
+  "/v1/explorations/{exploration_id}": {
+    /** Exploration */
+    get: operations["exploration_v1_explorations__exploration_id__get"];
   };
   "/v1/glossary": {
     /** List Glossary */
@@ -514,6 +526,67 @@ export interface components {
       /** Year Start */
       year_start: number;
     };
+    /** Exploration */
+    Exploration: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Steps */
+      steps: components["schemas"]["ExplorationStep"][];
+      /** Updated At */
+      updated_at: string;
+    };
+    /** ExplorationList */
+    ExplorationList: {
+      /** Items */
+      items: components["schemas"]["ExplorationSummary"][];
+    };
+    /** ExplorationSection */
+    ExplorationSection: {
+      /** Source Ids */
+      source_ids: string[];
+      /** Text */
+      text: string;
+    };
+    /** ExplorationStep */
+    ExplorationStep: {
+      /** Country */
+      country: string | null;
+      /** Entity */
+      entity: string | null;
+      /** Layer */
+      layer: ("content" | "regime" | "flags" | "geoguessr" | "ranking") | null;
+      /** Look */
+      look: string;
+      /** Rank */
+      rank: string | null;
+      /** Sections */
+      sections: components["schemas"]["ExplorationSection"][];
+      /** Title */
+      title: string;
+      view: components["schemas"]["ExplorationView"];
+      /** Year */
+      year: number | null;
+    };
+    /** ExplorationSummary */
+    ExplorationSummary: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+    };
+    /** ExplorationView */
+    ExplorationView: {
+      /** Altitude */
+      altitude: number;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+    };
     /** GlossaryList */
     GlossaryList: {
       /** Items */
@@ -920,6 +993,25 @@ export interface components {
       note: string | null;
       /** Suspended */
       suspended: boolean;
+    };
+    /** PartnerTrade */
+    PartnerTrade: {
+      /** Exports Usd */
+      exports_usd: number | null;
+      /** Imports Usd */
+      imports_usd: number | null;
+      /** Iso2 */
+      iso2: string;
+      /** Partner */
+      partner: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Top Exports */
+      top_exports: components["schemas"]["TradeProduct"][];
+      /** Top Imports */
+      top_imports: components["schemas"]["TradeProduct"][];
+      /** Year */
+      year: number;
     };
     /** Party */
     Party: {
@@ -1756,6 +1848,29 @@ export interface operations {
       };
     };
   };
+  /** Get Partner Trade */
+  get_partner_trade_v1_countries__iso2__trade__partner__get: {
+    parameters: {
+      path: {
+        iso2: string;
+        partner: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PartnerTrade"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Currency */
   get_currency_v1_currencies__code__get: {
     parameters: {
@@ -1846,6 +1961,39 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["WikipediaSummary"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Explorations */
+  explorations_v1_explorations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExplorationList"];
+        };
+      };
+    };
+  };
+  /** Exploration */
+  exploration_v1_explorations__exploration_id__get: {
+    parameters: {
+      path: {
+        exploration_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Exploration"];
         };
       };
       /** @description Validation Error */

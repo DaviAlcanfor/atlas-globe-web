@@ -2,7 +2,7 @@
 
 **Um globo 3D para explorar os países do mundo: política, história, economia e como vive o povo, com a fonte de cada dado à vista.**
 
-[**Abrir o Atlas**](https://atlas-web-ruddy.vercel.app) · [Documentação da API](https://atlas-api.fastapicloud.dev/docs) · [Repositório da API](https://github.com/DaviAlcanfor/atlas-api)
+[**Abrir o Atlas**](https://explore-atlas.vercel.app) · [Documentação da API](https://atlas-api.fastapicloud.dev/docs) · [Repositório da API](https://github.com/DaviAlcanfor/atlas-globe-api)
 
 ![Globo do Atlas: continentes desenhados em matriz de pontos sobre o oceano escuro](docs/screenshots/globe.jpg)
 
@@ -10,8 +10,8 @@
 
 | | |
 |---|---|
-| ![Painel do Brasil com bandeira sobre o território](docs/screenshots/country.jpg) | **Painel do país.** Clique em qualquer um dos 197 países: a bandeira cobre o território (em arquipélagos, todas as ilhas) e o painel abre com um resumo em poucas frases ("Em resumo", montado só com os dados da página e revisado por IA sem acrescentar fatos), população, área, densidade, regime político, capital, idiomas, moedas, organizações, governantes atuais e anteriores, pessoas importantes e os indicadores de "como vive o povo" (expectativa de vida, IDH, renda, escolaridade...), cada um com a posição do país no ranking mundial. |
-| ![Bloco "Do que vive a economia" da Arábia Saudita: setores, renda do petróleo e exportações](docs/screenshots/economy.jpg) | **Do que vive a economia.** Peso de agropecuária, indústria e serviços no PIB, renda do petróleo e dos recursos naturais, e do que são feitas as exportações (combustíveis, alimentos, minérios, manufaturados, alta tecnologia), com uma frase-resumo montada por regra fixa sobre esses números. |
+| ![Painel do Brasil com bandeira sobre o território](docs/screenshots/country.jpg) | **Painel do país.** Clique em qualquer um dos 197 países: a bandeira cobre o território (em arquipélagos, todas as ilhas) e o painel abre com um resumo em poucas frases ("Em resumo", montado por uma fórmula fixa só com os dados da página, sem IA), população, área, densidade, regime político, capital, idiomas, moedas, organizações, governantes atuais e anteriores, pessoas importantes e os indicadores de "como vive o povo" (expectativa de vida, IDH, renda, escolaridade...), cada um com a posição do país no ranking mundial. |
+| ![Bloco "Do que vive a economia" da Arábia Saudita: setores, renda do petróleo e exportações](docs/screenshots/economy.jpg) | **Do que vive a economia.** Peso de agropecuária, indústria e serviços no PIB, renda do petróleo e dos recursos naturais, e do que são feitas as exportações (combustíveis, alimentos, minérios, manufaturados, alta tecnologia), com uma frase-resumo montada por regra fixa sobre esses números. O botão *Comércio* desenha no globo as linhas até os principais parceiros, com o que vai e vem em cada uma, e `/economia/[iso2]` detalha exportações e importações por produto e parceiro (BACI/CEPII). |
 | ![Estado de São Paulo selecionado, com a bandeira dele e um cartão com seus dados](docs/screenshots/states.jpg) | **Estados e províncias.** O botão *Estados* libera as subdivisões do país: passe o mouse para ver o nome e a bandeira, clique para cobrir o estado com a bandeira dele e ver capital, população, área e código ISO 3166-2. São 3.754 subdivisões em 240 países. |
 | ![Seção de história do Brasil com resumo, períodos e marcos](docs/screenshots/history.jpg) | **História.** Resumo em texto corrido e períodos expansíveis com datas (Colônia, Reino, Império, República...), condensados do artigo "História de X" da Wikipédia, com link para a revisão exata usada. Abaixo, os marcos curados. |
 | ![Camada de regime político: cada país colorido pelo seu regime, com legenda](docs/screenshots/regimes.jpg) | **Camadas do mapa.** *Regime político* colore os países por forma de governo (paleta categórica testada para daltonismo); *Bandeiras* pinta o mundo inteiro com as bandeiras; *GeoGuessr* destaca onde há Street View. |
@@ -21,13 +21,15 @@
 | ![Página de câmbio do real com gráfico em base 100 contra dólar e euro](docs/screenshots/currency.jpg) | **Moedas e câmbio.** Cada moeda tem uma página com conversor, até quatro moedas comparadas em base 100 e histórico de 1 ano, 5 anos ou desde 1999 (Banco Central Europeu). |
 | ![Glossário organizado por temas, com índice lateral](docs/screenshots/glossary.jpg) | **Glossário.** Todo termo do painel tem um ⓘ com a explicação. O glossário reúne os verbetes por tema (repúblicas, monarquias, regimes de exceção, correntes políticas, sistemas de governo, regiões, organizações, moedas, economia e indicadores), com índice e exemplos clicáveis que levam o globo até o país. |
 
+O chatbot existe mas está desligado em produção; liga com `NEXT_PUBLIC_CHAT_ENABLED=true` (e a API com `CHAT_ENABLED=true`).
+
 Também tem pistas para o GeoGuessr (lado da direção, DDI, domínio, placas, alfabeto, cobertura do Street View, hemisfério) e link para o guia Plonk It de cada país.
 
 ## Princípios
 
 - **Nenhum dado inventado.** Dado ausente aparece como "sem dados". Texto não verificado ganha um aviso.
 - **Fonte em todo bloco.** Cada número mostra de onde veio, com ano e licença.
-- **Um lugar para os fatos.** O site fala só com a [Atlas API](https://github.com/DaviAlcanfor/atlas-api). Não chama Wikidata, World Bank ou outras fontes no navegador e não guarda chaves.
+- **Um lugar para os fatos.** O site fala só com a [Atlas API](https://github.com/DaviAlcanfor/atlas-globe-api). Não chama Wikidata, World Bank ou outras fontes no navegador e não guarda chaves.
 
 ## Como funciona
 
@@ -82,7 +84,7 @@ NEXT_PUBLIC_API_URL=https://atlas-api.fastapicloud.dev
 ## Estrutura
 
 ```
-app/              rotas: / (globo), /pais/[iso2], /moeda/[code], /economia, /noticias, /ideias/[id], /glossario; ícone do site
+app/              rotas: / (globo), /pais/[iso2], /moeda/[code], /economia, /economia/[iso2], /noticias, /ideias/[id], /glossario; ícone do site
 src/
   Shell.tsx       globo, leitor do topo, camadas e rodapé, montados uma vez no layout
   components/     Globe, CountryPanel, SubdivisionCard, HistorySummary, Profile, CurrencyPage...
@@ -101,7 +103,7 @@ Toda funcionalidade começa como uma spec em [`specs/`](specs/README.md), que pa
 ## Limitações conhecidas
 
 - **Viagem no tempo** mostra fronteiras e nomes de cada época; os fatos de cada Estado antigo (bandeira, governantes) ainda não ([spec 012](specs/012-time-travel.md)). Fronteiras antigas são aproximadas.
-- **O que o país exporta produto a produto e com quem negocia** ainda não aparece; está planejado com os dados do BACI ([spec 029](specs/029-economy-structure-trade.md), fase 2).
+- **Relações diplomáticas** não aparecem: ainda não há fonte completa ([spec 029](specs/029-economy-structure-trade.md)).
 - **Regime político:** o texto vem de um seed antigo ainda não verificado, e a legenda avisa isso.
 - **Fronteiras disputadas** (Kosovo, Taiwan, Crimeia) seguem o Natural Earth. Territórios sem código ISO (Somalilândia, Chipre do Norte) não têm dados.
 - **No celular,** o painel vira uma folha inferior e o rodapé de atribuições fica oculto.
@@ -119,6 +121,7 @@ Toda funcionalidade começa como uma spec em [`specs/`](specs/README.md), que pa
 | [Pantheon](https://pantheon.world/) | pessoas importantes | CC BY-SA 4.0 |
 | [Cliopatria](https://github.com/Seshat-Global-History-Databank/cliopatria) (Seshat) | fronteiras históricas | CC BY 4.0 |
 | [GDELT](https://www.gdeltproject.org/) | manchetes geopolíticas | uso livre com citação |
+| [BACI (CEPII)](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37) | comércio por produto e parceiro | Etalab 2.0 |
 | [flagcdn](https://flagpedia.net/) · [Wikimedia Commons](https://commons.wikimedia.org/) | bandeiras de países · bandeiras de estados | domínio público · licença por arquivo, mostrada junto da imagem |
 
 O código está sob a licença [MIT](LICENSE).
