@@ -32,6 +32,8 @@ import { flagPreviewUrl } from './lib/url';
 import { formatYear } from './lib/years';
 import { HistPanel, TimeBar } from './components/TimeTravel';
 import { SearchBox, type SearchItem } from './components/SearchBox';
+import { ExplorationGuide, StartHere } from './components/Exploration';
+import type { Exploration } from './lib/explorations';
 import { RankingLayer, rankColors } from './components/RankingLayer';
 import { AtlasProvider, countryPath, selectionFromPath, stateSlugFromPath, statePath, useAtlas } from './state';
 import { idOf } from './types';
@@ -172,6 +174,16 @@ function Chrome({ children }: { children: ReactNode }) {
     return () => { live = false; clearTimeout(t); };
   }, [snapYear, snaps]);
   const timeMode = year !== null && globeRoute;
+  // Plano §2.1: a guided exploration drives the time travel that already exists (year, framing, selected entity).
+  const [guide, setGuide] = useState<{ ex: Exploration; step: number } | null>(null);
+  const goStep = useCallback((ex: Exploration, step: number) => {
+    const s = ex.steps[step]!;
+    setSelectedCountry(null);
+    setHistSel(s.select); // kept by the snapshot loader when the entity exists in the new year
+    setYear(s.year);
+    setGuide({ ex, step });
+  }, [setSelectedCountry, setYear]);
+  useEffect(() => { if (!timeMode) setGuide(null); }, [timeMode]); // "Voltar ao presente" or a modern country ends it
   const enterTime = useCallback(() => { setSelectedCountry(null); setYear(DEFAULT_YEAR); }, [setSelectedCountry, setYear]);
   useEffect(() => { if (selectedCountry && year !== null) setYear(null); }, [selectedCountry]); // a modern country was opened: back to the present
   // spec 036 C: the URL carries year + entity while travelling. Also re-asserted after each route change: leaving /pais/ve for the
@@ -310,6 +322,7 @@ function Chrome({ children }: { children: ReactNode }) {
               onReady={onGlobeReady}
               onFlagsLoading={setFlagsLoading}
               partners={inPast || !tradeArcs ? undefined : partners}
+              view={guide ? guide.ex.steps[guide.step]!.view : null}
             />
             </GlobeBoundary>}
             </div>
@@ -324,7 +337,7 @@ function Chrome({ children }: { children: ReactNode }) {
                 onPick={timeMode ? setHistSel : setSelectedCountry} />
             )}
             {timeMode && years.length > 0 && (
-              <TimeBar years={years} year={snapYear ?? years[0]!} era={eraOf(snapYear ?? years[0]!)} loading={hist?.year !== snapYear && !histError} count={hist?.year === snapYear ? hist.features.length : null}
+              <TimeBar years={years} year={snapYear ?? years[0]!} requested={year ?? snapYear ?? years[0]!} era={eraOf(snapYear ?? years[0]!)} loading={hist?.year !== snapYear && !histError} count={hist?.year === snapYear ? hist.features.length : null}
                 error={histError} onYear={setYear} onExit={() => setYear(null)} />
             )}
             {/* No snapshots (API not imported yet) or the list failed: say so and offer the way back, never a dead end. */}
@@ -339,6 +352,10 @@ function Chrome({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
+            {timeMode && guide && (
+              <ExplorationGuide exploration={guide.ex} step={guide.step} onStep={(i) => goStep(guide.ex, i)} onClose={() => setGuide(null)} />
+            )}
+            {globeRoute && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(ex) => goStep(ex, 0)} />}
             {timeMode && histProps && <HistPanel p={histProps} year={snapYear ?? year!} modern={modernByName.get(histProps.name)} onClose={() => setHistSel(null)} />}
             {!timeMode && <LayerToggle layer={layer}
               ranking={ranking && (

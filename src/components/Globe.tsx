@@ -110,6 +110,7 @@ interface Props {
   era?: Era; // spec 012: map style of the period on screen (time travel); undefined = the present (Signal)
   onReady?: () => void; // the globe has rendered its first frame (used to hide the loading screen)
   onFlagsLoading?: (loading: boolean) => void; // flag layer atlas is downloading (spec 014 part 2)
+  view?: { lat: number; lng: number; altitude: number } | null; // plano §2.1: a guided step's framing (stable reference); wins over the selection fly
   partners?: string[]; // spec 029 phase 3: ids of the selected country's top trade partners (stable reference); arcs go to them
 }
 
@@ -178,7 +179,7 @@ const setMarkerVisible = (el: object, visible: boolean) => {
 };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Globe({ features, lines, apiIds, capitals, layer, regimes, hoveredId, selectedId, focusId, onHover, onSelect, onHoverState, selectedStateId, onSelectState, stateFlags, showStates, backdrop, tint, era, onReady: onReadyProp, onFlagsLoading, partners }: Props) {
+export function Globe({ features, lines, apiIds, capitals, layer, regimes, hoveredId, selectedId, focusId, onHover, onSelect, onHoverState, selectedStateId, onSelectState, stateFlags, showStates, backdrop, tint, era, onReady: onReadyProp, onFlagsLoading, partners, view }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const stars = useRef<HTMLCanvasElement>(null);
   const globe = useRef<GlobeMethods | undefined>(undefined);
@@ -320,8 +321,17 @@ export function Globe({ features, lines, apiIds, capitals, layer, regimes, hover
     },
     [features],
   );
-  useEffect(() => flyTo(selectedId), [selectedId, flyTo]);
+  // During a guided exploration the camera keeps the step's framing (plano §2.1): selecting does not fly.
+  useEffect(() => { if (!view) flyTo(selectedId); }, [selectedId, flyTo, view]);
   useEffect(() => { if (focusId) flyTo(focusId); }, [focusId, flyTo]);
+  // Re-applied when a new snapshot's features arrive (`flyTo` changes with them): the globe re-centres on load otherwise.
+  useEffect(() => {
+    const g = globe.current;
+    if (!view || !g) return;
+    const ms = reducedMotion() ? 0 : 900;
+    g.pointOfView(view, ms);
+    if (!ms) requestAnimationFrame(() => g.controls().update());
+  }, [view, flyTo]);
   const initialFly = useRef(() => {}); // onReady resets the camera to START; a country already selected (URL path) must win
   initialFly.current = () => flyTo(selectedId);
 

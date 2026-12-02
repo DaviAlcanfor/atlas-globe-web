@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { X } from '@phosphor-icons/react/dist/csr/X';
 import { LAST_SOURCE_YEAR, type HistProps } from '../lib/timeTravel';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { api } from '../api';
 import type { WikipediaSummary } from '../api/types';
 import { useAsync } from '../hooks/useAsync';
@@ -14,7 +14,8 @@ export const CLIOPATRIA_CREDIT = 'Fronteiras históricas: Cliopatria (Seshat Glo
 
 interface BarProps {
   years: number[]; // snapshot years, ascending
-  year: number;
+  year: number; // the snapshot on the map
+  requested: number; // the year the visitor asked for (URL, link, exploration); may fall between snapshots
   era: Era; // spec 012: the map style of this year
   loading: boolean;
   count: number | null; // entities in the loaded snapshot
@@ -27,19 +28,28 @@ interface BarProps {
  * The slider moves over the LIST of snapshot years, not over time itself: recent centuries have more snapshots, so they get more
  * room. A native range input gives arrows, Home/End and PageUp/PageDown for free.
  */
-export function TimeBar({ years, year, era, loading, count, error, onYear, onExit }: BarProps) {
+export function TimeBar({ years, year, requested, era, loading, count, error, onYear, onExit }: BarProps) {
   const i = Math.max(0, years.indexOf(year));
   const step = (d: number) => onYear(years[Math.min(years.length - 1, Math.max(0, i + d))]!);
+  // Plano §3.2: the controls take the era's paper and ink (tokens from palette.ts via eras.ts); the present keeps "Signal".
+  const themed = era.id !== 'signal';
+  const eraStyle = themed ? ({ '--era-ink': era.ink, '--era-bg': era.ocean, '--era-line': era.border } as CSSProperties) : undefined;
   return (
-    <div className="timebar bracketed" role="group" aria-label="Viagem no tempo">
+    <div className={themed ? 'timebar timebar--era bracketed' : 'timebar bracketed'} style={eraStyle} role="group" aria-label="Viagem no tempo">
       <div className="timebar__head">
         <span className="timebar__label">Viagem no tempo</span>
         <output className="timebar__year" htmlFor="timebar-range" aria-live="polite">{formatYear(year)}</output>
         <span className="timebar__meta" role="status">
           {error ?? (loading ? 'carregando o mapa…' : count !== null ? `${count} ${count === 1 ? 'Estado registrado' : 'Estados registrados'}` : '')}
         </span>
-        <button className="timebar__exit" onClick={onExit}>Voltar ao presente</button>
       </div>
+      {/* Plano §4.2: borders of one year are never presented as an observation of another */}
+      {requested !== year && (
+        <p className="timebar__note" role="note">
+          Você escolheu {formatYear(requested)}. Não há retrato desse ano: o mapa mostra {formatYear(year)}, o mais próximo
+          ({Math.abs(requested - year)} {Math.abs(requested - year) === 1 ? 'ano' : 'anos'} {requested > year ? 'antes' : 'depois'} do ano escolhido).
+        </p>
+      )}
       <p className="timebar__era">Estilo do mapa: <b>{era.label}</b>
         {era.from !== null || era.to !== null ? ` (${era.from !== null ? formatYear(era.from) : 'até'}${era.from !== null && era.to !== null ? ' – ' : ' '}${era.to !== null ? formatYear(era.to) : 'em diante'})` : ''}</p>
       <div className="timebar__row">
@@ -47,6 +57,7 @@ export function TimeBar({ years, year, era, loading, count, error, onYear, onExi
         <input id="timebar-range" type="range" min={0} max={years.length - 1} step={1} value={i}
           aria-valuetext={formatYear(year)} aria-label="Ano" onChange={(e) => onYear(years[Number(e.target.value)]!)} />
         <button className="icon-btn" onClick={() => step(1)} disabled={i === years.length - 1} aria-label="Próximo retrato">›</button>
+        <button className="timebar__exit" onClick={onExit}>Voltar ao presente</button>
       </div>
       <div className="timebar__ends" aria-hidden="true"><span>{formatYear(years[0]!)}</span><span>{formatYear(years.at(-1)!)}</span></div>
       <p className="timebar__src">{CLIOPATRIA_CREDIT}. Fronteiras antigas são aproximadas.</p>
