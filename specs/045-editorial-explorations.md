@@ -1,5 +1,5 @@
 # 045 — Explorações guiadas lidas da API
-Status: draft | Contrato: CR-019 (proposta) | API: atlas-api/specs/045-editorial-explorations.md
+Status: approved | Contrato: v1.17 (CR-019) | API: atlas-api/specs/045-editorial-explorations.md
 
 ## Por quê
 Hoje o texto das explorações está em `src/lib/explorations.ts` (spec 044). Com a CR-019, ele vem de `GET /v1/explorations/{id}`, com

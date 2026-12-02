@@ -1,5 +1,5 @@
 # 046 — Comércio com um parceiro
-Status: draft | Contrato: CR-020 (proposta) | API: atlas-api/specs/046-trade-by-partner.md
+Status: approved | Contrato: v1.18 (CR-020) | API: atlas-api/specs/046-trade-by-partner.md
 
 ## Requisitos
 - QUANDO as linhas de comércio estão ligadas e o visitante escolhe um parceiro na legenda ENTÃO aparece o que vai e o que vem com ele
