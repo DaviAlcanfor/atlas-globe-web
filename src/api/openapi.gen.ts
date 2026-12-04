@@ -26,6 +26,10 @@ export interface paths {
     /** Get Economy */
     get: operations["get_economy_v1_countries__iso2__economy_get"];
   };
+  "/v1/countries/{iso2}/flags": {
+    /** Get Flags */
+    get: operations["get_flags_v1_countries__iso2__flags_get"];
+  };
   "/v1/countries/{iso2}/history": {
     /** Get History */
     get: operations["get_history_v1_countries__iso2__history_get"];
@@ -296,6 +300,13 @@ export interface components {
     CountryEconomy: {
       /** Indicators */
       indicators: components["schemas"]["EconomyIndicator"][];
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+    };
+    /** CountryFlags */
+    CountryFlags: {
+      /** Items */
+      items: components["schemas"]["FlagPeriod"][];
       /** Sources */
       sources: components["schemas"]["Source"][];
     };
@@ -586,6 +597,23 @@ export interface components {
       lat: number;
       /** Lng */
       lng: number;
+    };
+    /** FlagPeriod */
+    FlagPeriod: {
+      /** Commons Page Url */
+      commons_page_url: string;
+      /** End Precision */
+      end_precision: ("exact" | "circa" | "decade" | "century") | null;
+      /** End Year */
+      end_year: number | null;
+      /** Image Url */
+      image_url: string;
+      /** Label */
+      label: string;
+      /** Start Precision */
+      start_precision: ("exact" | "circa" | "decade" | "century") | null;
+      /** Start Year */
+      start_year: number | null;
     };
     /** GlossaryList */
     GlossaryList: {
@@ -1586,6 +1614,28 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["CountryEconomy"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Flags */
+  get_flags_v1_countries__iso2__flags_get: {
+    parameters: {
+      path: {
+        iso2: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CountryFlags"];
         };
       };
       /** @description Validation Error */

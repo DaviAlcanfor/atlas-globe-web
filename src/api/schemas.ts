@@ -224,6 +224,12 @@ export const PartnerTrade = z.object({
   top_exports: z.array(TradeProduct), top_imports: z.array(TradeProduct), sources: z.array(Source),
 });
 // ---- spec 041 (CR-017, v1.15; checked against CountryTechOut): technology and chips trade. year null / products [] = no data (block hidden). ----
+// ---- spec 047 (CR-021, v1.19; checked against CountryFlags): flag history. null years = no date in Wikidata (never inferred); end null + start = in use. ----
+export const FlagPeriod = z.object({
+  label: Str, start_year: z.number().int().nullable(), start_precision: Precision.nullable(), end_year: z.number().int().nullable(), end_precision: Precision.nullable(),
+  image_url: Str, commons_page_url: Str,
+});
+export const CountryFlags = z.object({ items: z.array(FlagPeriod), sources: z.array(Source) });
 export const CountryTech = z.object({
   year: z.number().int().nullable(),
   products: z.array(z.object({ hs: Str, label: Str, flow: z.enum(['export', 'import']), value_usd: z.number(), share: z.number(), partners: z.array(TradeFlow) })),

@@ -78,6 +78,9 @@ export function createClient(baseUrl: string, timeoutMs?: number): AtlasApi {
     ideology: (id) => get(`/v1/ideologies/${q(id)}`, S.IdeologyDetail),
     trade: (iso2) => get(`/v1/countries/${q(iso2)}/trade`, S.CountryTrade),
     partnerTrade: (iso2, partner) => get(`/v1/countries/${q(iso2)}/trade/${q(partner)}`, S.PartnerTrade),
+    flags: async (iso2) => { // 404 (route missing or no data yet) = empty: the section stays hidden
+      try { return await get(`/v1/countries/${q(iso2)}/flags`, S.CountryFlags); } catch (e) { if (isNotFound(e)) return { items: [], sources: [] }; throw e; }
+    },
     tech: (iso2) => get(`/v1/countries/${q(iso2)}/tech`, S.CountryTech),
     currencyHistory: (code, vs, from, to) => {
       const p = new URLSearchParams({ vs: vs.join(',') });
