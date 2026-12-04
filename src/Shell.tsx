@@ -2,7 +2,7 @@
 // The app chrome that lives in the root layout (spec 020): globe, readout, layer toggle, footer, glossary dialog.
 // The layout stays mounted across /, /pais/[iso2] and /glossario, so the WebGL globe is created once and never remounts.
 // Pages render into `children`: the country panel (CountryRoute) or the glossary catalog (GlossaryRoute).
-import { tradeArcLines } from './lib/tradeArcs';
+import { tradeArcLines, tradeMarks } from './lib/tradeArcs';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -12,7 +12,7 @@ import type { CountryDetail, Exploration, GlossaryTerm, Source, Subdivision } fr
 import type { StateRef } from './components/Globe';
 import { useAsync } from './hooks/useAsync';
 import { CountryPanel, type CountryTools } from './components/CountryPanel';
-import { loadTrade } from './components/Trade';
+import { loadPartnerTrade, loadTrade } from './components/Trade';
 import { Footer } from './components/Footer';
 import { InfoCard } from './components/InfoCard';
 import { LoadingScreen } from './components/LoadingScreen';
@@ -253,6 +253,17 @@ function Chrome({ children }: { children: ReactNode }) {
     return tradeArcLines(tradeReq.data.top_destinations, tradeReq.data.top_origins, selfName ?? '', nameOf);
   }, [tradeReq, data, selfName]);
   const partners = useMemo(() => tradeLines?.map((l) => l.iso), [tradeLines]);
+  // spec 049: flag + summary card at the end of each arc. `hotPartner` links the globe and the legend; `openPartner` is the legend line open
+  // (spec 046), and only that one fetches its detail, whose main products then also show on the card.
+  const marks = useMemo(() => tradeLines && tradeMarks(tradeLines, selfName ?? ''), [tradeLines, selfName]);
+  const [hotPartner, setHotPartner] = useState<string | null>(null);
+  const [opened, setOpened] = useState<{ iso2: string; partner: string } | null>(null);
+  const openPartner = opened && opened.iso2 === selectedCountry ? opened.partner : null;
+  const onPartnerOpen = useCallback((partner: string | null) => setOpened(partner && selectedCountry ? { iso2: selectedCountry, partner } : null), [selectedCountry]);
+  useEffect(() => setHotPartner(null), [selectedCountry, tradeArcs]);
+  const partnerReq = useAsync(() => loadPartnerTrade(selectedCountry!, openPartner!), openPartner && tradeArcs ? `${selectedCountry}/${openPartner}` : null);
+  const partnerTop = useMemo(() => partnerReq.status === 'ok' && openPartner
+    ? { iso: openPartner, exp: partnerReq.data.top_exports[0]?.label, imp: partnerReq.data.top_imports[0]?.label } : null, [partnerReq, openPartner]);
   const active = hoveredCountry ?? selectedCountry;
   const countryName = useCallback((iso2: string) => data?.names.get(iso2) ?? data?.features.find((f) => idOf(f) === iso2)?.properties.NAME, [data]);
   const name = active ? countryName(active) : undefined; // pt-BR name from the API, Natural Earth's English one as fallback
@@ -340,6 +351,7 @@ function Chrome({ children }: { children: ReactNode }) {
               onReady={onGlobeReady}
               onFlagsLoading={setFlagsLoading}
               partners={inPast || !tradeArcs ? undefined : partners}
+              marks={inPast || !tradeArcs ? undefined : marks} hot={hotPartner} onHot={setHotPartner} onOpen={onPartnerOpen} top={partnerTop}
               view={guideStep ? guideStep.view : null}
             />
             </GlobeBoundary>}
@@ -381,7 +393,7 @@ function Chrome({ children }: { children: ReactNode }) {
                   ranking={rankData} error={rankReq.status === 'error' ? rankReq.error.message : undefined}
                   nameOf={(iso) => countryName(iso) ?? iso} onPick={setSelectedCountry} />
               )} onChange={setLayer} regimes={data.regimes} flagsLoading={flagsLoading}
-              trade={tools.trade?.on && tradeLines?.length ? { iso2: selectedCountry!, self: selfName ?? '', lines: tradeLines } : undefined}
+              trade={tools.trade?.on && tradeLines?.length ? { iso2: selectedCountry!, self: selfName ?? '', lines: tradeLines, hot: hotPartner, onHot: setHotPartner, open: openPartner, onOpen: onPartnerOpen } : undefined}
               time={timeButton}
               pages={pageLinks.map((l) => <RailButton key={l.href} label={l.label} icon={l.icon} href={l.href} />)} />}
           </>

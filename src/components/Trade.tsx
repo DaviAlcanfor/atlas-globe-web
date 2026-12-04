@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { api } from '../api';
-import type { CountryTrade } from '../api/types';
+import type { CountryTrade, PartnerTrade } from '../api/types';
 import { useAsync } from '../hooks/useAsync';
 import { compact } from '../lib/currency';
 import { pct } from '../lib/profile';
@@ -15,6 +15,15 @@ import { Section } from './Section';
 // One request per country per page load, shared by the panel and the globe arcs (Shell). Failures are cached too: no retry storm on a 404.
 const cache = new Map<string, Promise<CountryTrade>>();
 export const loadTrade = (iso2: string) => { let p = cache.get(iso2); if (!p) cache.set(iso2, (p = api.trade(iso2))); return p; };
+
+// spec 049: the partner detail is fetched only when one is opened (legend line or globe flag); the globe card reuses the same promise.
+const partnerCache = new Map<string, Promise<PartnerTrade>>();
+export const loadPartnerTrade = (iso2: string, partner: string) => {
+  const k = `${iso2}/${partner}`;
+  let p = partnerCache.get(k);
+  if (!p) partnerCache.set(k, (p = api.partnerTrade(iso2, partner)));
+  return p;
+};
 
 const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 const nameOf = (iso: string) => { try { return regionNames.of(iso) ?? iso; } catch { return iso; } };
@@ -56,7 +65,7 @@ export function Foot({ t }: { t: Pick<CountryTrade, 'sources'> & { year: number 
  * requires), with the BACI attribution. 404 = the partner is outside the country's top partners, said as such.
  */
 export function PartnerDetail({ iso2, partner, self }: { iso2: string; partner: string; self: string }) {
-  const s = useAsync(() => api.partnerTrade(iso2, partner), `${iso2}/${partner}`);
+  const s = useAsync(() => loadPartnerTrade(iso2, partner), `${iso2}/${partner}`);
   if (s.status === 'error') return <p className="partner__msg">Sem o detalhe por produto para este parceiro.</p>;
   if (s.status !== 'ok') return <p className="partner__msg" role="status">Carregando o que vai e vem…</p>;
   const t = s.data;
