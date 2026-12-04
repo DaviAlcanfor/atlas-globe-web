@@ -21,6 +21,7 @@ import { CurrentLeaders, LeadersSection, PeopleSection } from './PeopleSections'
 import { CurrencyChip } from './CurrencyChip';
 import { LanguagesSection } from './Languages';
 import { ProfileSection } from './Profile';
+import { FlagHistory } from './FlagHistory';
 import { HistorySummary, KIND_LABEL } from './HistorySummary';
 import { SubdivisionCard } from './SubdivisionCard';
 import { CountryNews } from './News';
@@ -260,6 +261,7 @@ function Details({ c, lat, panel, trade }: { c: CountryDetail; lat?: number; pan
 
       <PanelAnchor id="painel-historia" />
       <Section title="História">
+        <FlagHistory iso2={c.iso2} />
         <HistorySummary iso2={c.iso2} curated={c.timeline}
           renderTimeline={(events, sources) => <Timeline events={events} sources={sources.length ? sources : c.sources} />} />
       </Section>

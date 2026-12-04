@@ -9,6 +9,7 @@ import subdivisions from './subdivisions.json';
 import ideologies from './ideologies.json';
 import trade from './trade.json';
 import tech from './tech.json';
+import flags from './flags.json';
 import wikipedia from './wikipedia.json';
 import explorations from './explorations.json'; // generated from api/content/explorations.yaml (spec 045)
 import { COUNTRIES, COUNTRY_SUMMARIES, GLOSSARY, LEADERS, LINKS, PEOPLE, POLITIES, SNAPSHOTS } from './fixtures';
@@ -129,6 +130,7 @@ export function createMockApi(delayMs = 150): AtlasApi {
     }),
     // spec 046: no products-by-partner sample in the mock (never invented figures): the detail says it has nothing to show.
     partnerTrade: (iso2, partner) => wait(() => { throw notFound(`No products by partner for ${iso2}/${partner} in the mock`); }),
+    flags: (iso2) => wait(() => parse(S.CountryFlags, (flags as Record<string, unknown>)[iso2] ?? { items: [], sources: [] }, `mock flags ${iso2}`)), // spec 047: BR and RU only
     tech: (iso2) => wait(() => { // spec 041: JP only (illustrative figures); everyone else = no data, like the real API before the import
       const t = (tech as Record<string, unknown>)[iso2] ?? { year: null, products: [], sources: [] };
       return parse(S.CountryTech, t, `mock tech ${iso2}`);

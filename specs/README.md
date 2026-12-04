@@ -43,6 +43,7 @@ Regras:
 | 044 | [Plano de evolução, fase 2: exploração guiada 1914, viagem no tempo com estética da época, ano escolhido × mapa](044-plano-fase-2.md) | não | done |
 | 045 | [Explorações guiadas lidas da API](045-editorial-explorations.md) | sim (v1.17) | done |
 | 046 | [Comércio com um parceiro](046-trade-by-partner.md) | sim (v1.18) | done |
+| 047 | [História da bandeira](047-flag-history.md) | sim (v1.19) | in progress |
 
 Plano de execução e checklist: [PLAN.md](PLAN.md). Avaliação de stack: [ADR-001-stack.md](ADR-001-stack.md).
 

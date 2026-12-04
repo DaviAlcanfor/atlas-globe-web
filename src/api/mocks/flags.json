@@ -1,0 +1,132 @@
+{
+ "BR": {
+  "items": [
+   {
+    "label": "Bandeira do Brasil (1889-1960)",
+    "start_year": 1889,
+    "start_precision": "exact",
+    "end_year": 1960,
+    "end_precision": "exact",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Brazil_(1889-1960).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1889-1960).svg"
+   },
+   {
+    "label": "Bandeira do Brasil (1960-1968)",
+    "start_year": 1960,
+    "start_precision": "exact",
+    "end_year": 1968,
+    "end_precision": "exact",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Brazil_(1960-1968).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1960-1968).svg"
+   },
+   {
+    "label": "Bandeira do Brasil (1968-1992)",
+    "start_year": 1968,
+    "start_precision": "exact",
+    "end_year": 1992,
+    "end_precision": "exact",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Brazil_(1968-1992).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1968-1992).svg"
+   },
+   {
+    "label": "Bandeira do Brasil",
+    "start_year": 1992,
+    "start_precision": "exact",
+    "end_year": null,
+    "end_precision": null,
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Brazil.svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil.svg"
+   },
+   {
+    "label": "Bandeira do Imp\u00e9rio do Brasil (1853-1889)",
+    "start_year": null,
+    "start_precision": null,
+    "end_year": null,
+    "end_precision": null,
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_the_Empire_of_Brazil_(1853-1889).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Empire_of_Brazil_(1853-1889).svg"
+   }
+  ],
+  "sources": [
+   {
+    "id": "wikidata-flags",
+    "title": "Wikidata (P41, P580, P582)",
+    "url": "https://www.wikidata.org/",
+    "license": "CC0 1.0",
+    "retrieved_at": "2026-12-04T00:00:00Z"
+   },
+   {
+    "id": "commons-flags",
+    "title": "Wikimedia Commons",
+    "url": "https://commons.wikimedia.org/",
+    "license": "varies per file: see commons_page_url",
+    "retrieved_at": "2026-12-04T00:00:00Z"
+   }
+  ]
+ },
+ "RU": {
+  "items": [
+   {
+    "label": "Bandeira do Czarado da R\u00fassia",
+    "start_year": 1600,
+    "start_precision": "century",
+    "end_year": 1700,
+    "end_precision": "century",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Russia_(1668).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia_(1668).svg"
+   },
+   {
+    "label": "Bandeira da R\u00fassia Imperial",
+    "start_year": 1696,
+    "start_precision": "circa",
+    "end_year": 1858,
+    "end_precision": "exact",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Russia.svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia.svg"
+   },
+   {
+    "label": "Bandeira da Uni\u00e3o Sovi\u00e9tica",
+    "start_year": 1922,
+    "start_precision": "exact",
+    "end_year": 1991,
+    "end_precision": "exact",
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_the_Soviet_Union.svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Soviet_Union.svg"
+   },
+   {
+    "label": "Bandeira da R\u00fassia",
+    "start_year": 1991,
+    "start_precision": "exact",
+    "end_year": null,
+    "end_precision": null,
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Russia.svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia.svg"
+   },
+   {
+    "label": "Estandarte do Imp\u00e9rio Russo",
+    "start_year": null,
+    "start_precision": null,
+    "end_year": null,
+    "end_precision": null,
+    "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Russia_(1914-1917).svg",
+    "commons_page_url": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia_(1914-1917).svg"
+   }
+  ],
+  "sources": [
+   {
+    "id": "wikidata-flags",
+    "title": "Wikidata (P41, P580, P582)",
+    "url": "https://www.wikidata.org/",
+    "license": "CC0 1.0",
+    "retrieved_at": "2026-12-04T00:00:00Z"
+   },
+   {
+    "id": "commons-flags",
+    "title": "Wikimedia Commons",
+    "url": "https://commons.wikimedia.org/",
+    "license": "varies per file: see commons_page_url",
+    "retrieved_at": "2026-12-04T00:00:00Z"
+   }
+  ]
+ }
+}
