@@ -80,6 +80,28 @@ comerciais destacados, governador no hover do estado.
 | Wireup (injeção de dependências) | Recomendação: só depois da refatoração em services, se ainda fizer falta |
 | E-mails/mensagens automáticas | Destinatários, frequência, canal; GitHub Actions agendado resolve sem servidor sempre ligado |
 
+### Estado em 2026-12-04 (leia isto primeiro; o que está abaixo é histórico)
+**Chat desligado em produção** (API `CHAT_ENABLED`, web `NEXT_PUBLIC_CHAT_ENABLED`, padrão off, decisão do dono em 2026-11-18). Código e
+testes ficam; modos (spec 039) estão no PR web #54, parado de propósito. Não religar sem o dono.
+
+**Entregue desde 2026-11-18 (em `main`):** contrato v1.11 a v1.18 (CR-013 a CR-020, o dono liberou colar CRs sempre); telas de página cheia
+até 1600 px (#59); polimento 6 (#56/#57); seção Tecnologia e chips (API #38, web #60); Wikipedia dentro do painel da viagem no tempo
+(API #40, web #62; `GET /v1/entities/{qid}/wikipedia`); **plano de evolução** (documento local `docs/plano-evolucao.md`, não versionado):
+fase 1 (resumos sem IA, `/v1/ready`, índice fixo do painel, controles por escopo, carregamento por dependência, specs 043), fase 2 (primeira
+exploração guiada, barra do tempo com estética da época, ano escolhido x ano do mapa, spec 044), fase 3 (explorações guiadas servidas pela
+API, spec 045; comércio por parceiro "O que o Brasil vende para a China?", spec 046); refatoração de `queries/countries.py` (§7).
+
+**Falta em produção (só dados; o import é manual e o modo automático o bloqueia):** rodar `import-prod-all.ps1` na raiz do workspace:
+`import-content` (explorações, `/v1/explorations` hoje vazio), `import-trade` (tecnologia e parceiros: `/countries/KR/tech` vazio e
+`/trade/{parceiro}` 404) e `import-polity-summaries` (1.375 resumos da Wikipedia). Depois: conferir os 4 endereços que o script imprime.
+O ETL local da Wikipedia terminou com 1.376/1.404 entidades (1.076 pt, 300 en); `Q12544` ficou de fora (no Cliopatria o "Império Romano"
+usa o Q-id de Bizâncio; a ligação certa, Q2277, não está nos dados: decisão do dono entre override por nome e deixar sem resumo).
+
+**Ainda a fazer (sem decisão pendente):** ondas 4 e 5 abaixo (grafo "quem produz o quê", esportes, história da bandeira, radar aéreo e
+satélites, vídeos do Prof. Ricardo Marcílio com chave do dono, divas pop); fatos dos polities (bandeira, capital, governantes por Wikidata).
+**Bugs sem reprodução:** Groenlândia e viagem no tempo (o dono precisa de passo a passo ou print).
+**Esperam decisão do dono:** login/contas, teto de uso, multiagentes, Jev e busca na web (todos ligados ao chat, hoje desligado).
+
 ### Estado em 2026-11-18 (tudo mergeado em `main`, produção no ar)
 **Feito da lista de 2026-11-17:** tabelas no chat; chat não fecha ao clicar fora; consultas das tools com argumentos (036 A);
 várias conversas no navegador (036 B); URL e título acompanham a viagem no tempo (036 C); carregamento com curiosidades, barra e etapa
