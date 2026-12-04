@@ -54,6 +54,33 @@ body { background: var(--c-abyss); color: var(--c-text); font: 400 14px/1.5 var(
 .marker.is-hover { transform: rotate(45deg) scale(1.4); background: var(--c-ice-bright); }
 .marker.is-selected { background: var(--c-signal); transform: rotate(45deg) scale(1.5); }
 
+/* ---------- spec 049: partner flag where a trade arc lands (htmlElement on the globe) + its summary card ---------- */
+.tmark { position: relative; }
+.tmark__btn {
+  display: block; padding: 0; cursor: pointer; pointer-events: auto; font: 500 9px/1 var(--f-mono); color: var(--c-text);
+  background: var(--c-panel-solid); border: 1px solid var(--c-text-dim); border-radius: 3px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--c-abyss), 0 2px 6px rgb(0 0 0 / 0.5);
+}
+.tmark__flag { display: block; width: 22px; height: 15px; object-fit: cover; }
+.tmark__btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.tmark.is-hot .tmark__btn { border-color: var(--c-signal); transform: scale(1.25); }
+.tmark__card {
+  display: none; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 260px; pointer-events: none;
+  padding: 8px 10px; text-align: left; background: var(--c-panel-solid); border: 1px solid var(--c-line-strong); border-radius: var(--r);
+  font: 400 11px/1.4 var(--f-sans); color: var(--c-text-dim);
+}
+.tmark.is-hot { z-index: 5 !important; } /* above its neighbours while its card is open (CSS2DRenderer sets z-index inline) */
+.tmark.is-hot .tmark__card { display: block; }
+.tmark__t { display: block; margin-bottom: 2px; font: 600 12px/1.3 var(--f-sans); color: var(--c-text); }
+.tmark__l, .tmark__prod { margin: 0; }
+.tmark__prod { color: var(--c-text-faint); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* clamp is visual only: the full label stays in the DOM */
+.tmark__prod:empty { display: none; }
+@media (max-width: 700px) {
+  .tmark__flag { width: 16px; height: 11px; }
+  .tmark__card { max-width: 170px; padding: 6px 8px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: no-preference) { .tmark__btn { transition: transform 0.15s var(--ease-out), border-color 0.15s; } }
+
 /* ---------- layer switch (bottom-left segmented control) ---------- */
 /* spec 028: one vertical rail (bottom left), icon + name per button; its side panel (legend, ranking) opens to the right of it */
 .layer-toggle { position: fixed; z-index: var(--z-chrome); left: 24px; bottom: 48px; display: flex; align-items: flex-end; gap: 10px; max-width: calc(100vw - 48px); }
@@ -81,7 +108,7 @@ body { background: var(--c-abyss); color: var(--c-text); font: 400 14px/1.5 var(
 .legend.legend--trade li { flex-direction: column; align-items: flex-start; justify-content: flex-start; text-align: left; gap: 0; padding: 3px 0; }
 .legend.legend--trade .legend__n { margin-left: 0; padding-left: 0; }
 .legend__line { all: unset; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; cursor: pointer; border-radius: 4px; }
-.legend__line:hover span:first-child, .legend__line[aria-expanded="true"] span:first-child { color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; }
+.legend__line:hover .flagname, .legend__line[aria-expanded="true"] .flagname, .legend li.is-hot .flagname { color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; }
 .legend__line:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .partner { width: 100%; margin: 6px 0 4px; padding: 8px 0 0; border-top: 1px solid var(--c-line); max-height: 46vh; overflow-y: auto; }
 .partner__h { margin: 8px 0 4px; font: 500 12px/1.3 var(--f-sans); color: var(--c-text); }

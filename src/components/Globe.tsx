@@ -3,6 +3,8 @@ import ReactGlobe, { type GlobeMethods } from 'react-globe.gl';
 import { createDotMaterial, createDotOverlayMaterial, createDotShared, createOceanMaterial, DOT_SPACING, type DotShared } from '../lib/dotMaterial';
 import { SIGNAL, type Era } from '../lib/eras';
 import { palette } from '../lib/palette';
+import { flagPreviewUrl } from '../lib/url';
+import type { TradeMark } from '../lib/tradeArcs';
 import type { CapitalCoord } from '../api/types';
 import { atlasTexture, createFlagMaterial, FLAG_LAYER_MIX, FLAG_MIX, flagBox, largestPolygon, loadFlag, loadFlagAtlas, loadImageAtlas } from '../lib/flagMaterial';
 import { flagLargeUrl } from '../lib/url';
@@ -112,6 +114,13 @@ interface Props {
   onFlagsLoading?: (loading: boolean) => void; // flag layer atlas is downloading (spec 014 part 2)
   view?: { lat: number; lng: number; altitude: number } | null; // plano §2.1: a guided step's framing (stable reference); wins over the selection fly
   partners?: string[]; // spec 029 phase 3: ids of the selected country's top trade partners (stable reference); arcs go to them
+  // spec 049: a flag + summary card where each arc lands. `marks` (stable reference) are the same partners as `partners`;
+  // `hot` is the partner under the pointer on the globe or in the legend; `top` the opened partner's main product each way (spec 046).
+  marks?: TradeMark[];
+  hot?: string | null;
+  onHot?: (iso: string | null) => void;
+  onOpen?: (iso: string) => void;
+  top?: { iso: string; exp?: string; imp?: string } | null;
 }
 
 export interface StateRef {
@@ -143,6 +152,14 @@ interface CapitalDatum {
   lng: number;
 }
 const isCapital = (d: object): d is CapitalDatum => 'el' in d;
+// spec 049: partner flag where an arc lands. Same shape as a capital (the html layer only reads el/lat/lng), plus the nodes the effects update.
+interface TradeDatum extends CapitalDatum { iso: string; prod: { exp: HTMLElement; imp: HTMLElement } }
+const textEl = (tag: string, cls: string, text?: string) => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text) e.textContent = text; // textContent: API text never becomes markup
+  return e;
+};
 
 // module-level accessors: three-globe re-digests a layer whenever an accessor prop changes identity
 const markerLat = (d: object) => (isCapital(d) ? d.lat : (d as CountryFeature).properties.lat);
@@ -179,7 +196,7 @@ const setMarkerVisible = (el: object, visible: boolean) => {
 };
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Globe({ features, lines, apiIds, capitals, layer, regimes, hoveredId, selectedId, focusId, onHover, onSelect, onHoverState, selectedStateId, onSelectState, stateFlags, showStates, backdrop, tint, era, onReady: onReadyProp, onFlagsLoading, partners, view }: Props) {
+export function Globe({ features, lines, apiIds, capitals, layer, regimes, hoveredId, selectedId, focusId, onHover, onSelect, onHoverState, selectedStateId, onSelectState, stateFlags, showStates, backdrop, tint, era, onReady: onReadyProp, onFlagsLoading, partners, marks, hot, onHot, onOpen, top, view }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const stars = useRef<HTMLCanvasElement>(null);
   const globe = useRef<GlobeMethods | undefined>(undefined);
@@ -366,7 +383,53 @@ export function Globe({ features, lines, apiIds, capitals, layer, regimes, hover
       return { el, lat: c.lat, lng: c.lng };
     });
   }, [capitals, selectedId, markers]);
-  const htmlData = useMemo(() => [...microFeatures, ...capitalData], [microFeatures, capitalData]);
+  // Partner flags (spec 049). Built once per set of partners; hover/focus/click go through `cb` so the elements and the accessor stay stable.
+  const cb = useRef({ hot, onHot, onOpen });
+  cb.current = { hot, onHot, onOpen };
+  const hasSel = !!selectedId;
+  const tradeData = useMemo<TradeDatum[]>(() => {
+    if (!hasSel || !marks?.length) return [];
+    return marks.flatMap((m) => {
+      const f = features.find((x) => idOf(x) === m.iso);
+      if (!f) return [];
+      const el = textEl('div', 'tmark');
+      const b = textEl('button', 'tmark__btn') as HTMLButtonElement;
+      b.type = 'button';
+      b.setAttribute('aria-label', m.aria);
+      const src = flagPreviewUrl(m.iso);
+      if (src) {
+        const img = textEl('img', 'tmark__flag') as HTMLImageElement;
+        img.src = src; img.alt = ''; img.draggable = false;
+        b.append(img);
+      } else b.textContent = m.iso; // no flag for this code: its code, nothing invented
+      const card = textEl('div', 'tmark__card');
+      card.setAttribute('aria-hidden', 'true'); // the button's label already says it all
+      const prod = { exp: textEl('p', 'tmark__prod'), imp: textEl('p', 'tmark__prod') };
+      card.append(textEl('b', 'tmark__t', m.title), ...(m.exp ? [textEl('p', 'tmark__l', m.exp), prod.exp] : []), ...(m.imp ? [textEl('p', 'tmark__l', m.imp), prod.imp] : []));
+      el.append(b, card);
+      // touch: the first tap shows the card, the next one opens the detail; mouse/keyboard open on click (hover/focus already showed it)
+      let touch = false, tap = false;
+      b.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; tap = touch && cb.current.hot !== m.iso; });
+      b.addEventListener('click', () => { if (tap) cb.current.onHot?.(m.iso); else cb.current.onOpen?.(m.iso); tap = false; });
+      // on touch the browser fakes mouseleave/blur right after the tap: the card then stays until a tap elsewhere (listener below)
+      for (const [n, v] of [['mouseenter', m.iso], ['focus', m.iso], ['mouseleave', null], ['blur', null]] as const) b.addEventListener(n, () => { if (v || !touch) cb.current.onHot?.(v); });
+      return [{ el, lat: f.properties.lat, lng: f.properties.lng, iso: m.iso, prod }];
+    });
+  }, [hasSel, marks, features]);
+  useEffect(() => {
+    for (const d of tradeData) {
+      d.el.classList.toggle('is-hot', d.iso === hot);
+      d.prod.exp.textContent = top?.iso === d.iso && top.exp ? `Principal: ${top.exp}` : '';
+      d.prod.imp.textContent = top?.iso === d.iso && top.imp ? `Principal: ${top.imp}` : '';
+    }
+  }, [tradeData, hot, top]);
+  useEffect(() => { // touch: a tap anywhere else puts the card away
+    if (!tradeData.length) return;
+    const away = (e: PointerEvent) => { if (!(e.target as Element).closest('.tmark, .legend--trade')) cb.current.onHot?.(null); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [tradeData]);
+  const htmlData = useMemo(() => [...microFeatures, ...capitalData, ...tradeData], [microFeatures, capitalData, tradeData]);
 
   const latest = useRef({ onHover, select, features });
   latest.current = { onHover, select, features };
@@ -579,7 +642,7 @@ export function Globe({ features, lines, apiIds, capitals, layer, regimes, hover
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const p = ptr.current;
-    if ((e.target as HTMLElement).closest('.marker')) return; // markers drive their own hover
+    if ((e.target as HTMLElement).closest('.marker, .tmark')) return; // markers drive their own hover
     if (p.down) {
       if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 4) p.moved = true;
       return; // no hover work while dragging
@@ -599,7 +662,7 @@ export function Globe({ features, lines, apiIds, capitals, layer, regimes, hover
     const p = ptr.current;
     const wasClick = p.down && !p.moved;
     p.down = false;
-    if (!wasClick || (e.target as HTMLElement).closest('.marker')) return;
+    if (!wasClick || (e.target as HTMLElement).closest('.marker, .tmark')) return;
     const pt = pointAt(e.clientX, e.clientY);
     const f = pt && findIn(features, bounds, pt);
     const st = showStates && pt && f && admin1 && admin1.id === idOf(f) && idOf(f) === selectedId ? findIn(admin1.states, admin1.bounds, pt) : undefined;

@@ -44,6 +44,7 @@ Regras:
 | 045 | [Explorações guiadas lidas da API](045-editorial-explorations.md) | sim (v1.17) | done |
 | 046 | [Comércio com um parceiro](046-trade-by-partner.md) | sim (v1.18) | done |
 | 047 | [História da bandeira](047-flag-history.md) | sim (v1.19) | in progress |
+| 049 | [Bandeiras e resumo no comércio](049-trade-flags.md) | não | in progress |
 
 Plano de execução e checklist: [PLAN.md](PLAN.md). Avaliação de stack: [ADR-001-stack.md](ADR-001-stack.md).
 
