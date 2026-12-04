@@ -20,7 +20,7 @@ const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' });
 const nameOf = (iso: string) => { try { return regionNames.of(iso) ?? iso; } catch { return iso; } };
 
 /** Rows of label + share, each with a bar scaled to the list's largest share. */
-function ShareList({ items }: { items: { key: string; label: ReactNode; share: number; value: number }[] }) {
+export function ShareList({ items }: { items: { key: string; label: ReactNode; share: number; value: number }[] }) {
   const max = Math.max(...items.map((i) => i.share), 1e-9);
   return (
     <ul className="shares">
@@ -35,12 +35,12 @@ function ShareList({ items }: { items: { key: string; label: ReactNode; share: n
   );
 }
 
-const partners = (xs: CountryTrade['top_destinations']) => xs.map((p) => ({
+export const partners = (xs: CountryTrade['top_destinations']) => xs.map((p) => ({
   key: p.iso2, share: p.share, value: p.value_usd,
   label: <Link href={countryPath(p.iso2)} scroll={false} className="shares__link"><FlagName iso={p.iso2} name={nameOf(p.iso2)} /></Link>,
 }));
 
-function Foot({ t }: { t: CountryTrade }) {
+export function Foot({ t }: { t: Pick<CountryTrade, 'sources'> & { year: number | null } }) {
   return (
     <p className="src">
       {t.year} · {t.sources.length ? t.sources.map((s, n) => {
@@ -48,6 +48,31 @@ function Foot({ t }: { t: CountryTrade }) {
         return <span key={s.id}>{n > 0 && '; '}{href ? <a href={href} target="_blank" rel="noreferrer noopener">{s.title}</a> : s.title}{s.license && ` (${s.license})`}</span>;
       }) : 'fonte: sem dados'}
     </p>
+  );
+}
+
+/**
+ * Spec 046 (v1.18): what goes to one partner and what comes from it, top products each way (labels VERBATIM, as the MDIC licence
+ * requires), with the BACI attribution. 404 = the partner is outside the country's top partners, said as such.
+ */
+export function PartnerDetail({ iso2, partner, self }: { iso2: string; partner: string; self: string }) {
+  const s = useAsync(() => api.partnerTrade(iso2, partner), `${iso2}/${partner}`);
+  if (s.status === 'error') return <p className="partner__msg">Sem o detalhe por produto para este parceiro.</p>;
+  if (s.status !== 'ok') return <p className="partner__msg" role="status">Carregando o que vai e vem…</p>;
+  const t = s.data;
+  const name = nameOf(partner);
+  const side = (title: string, total: number | null, items: typeof t.top_exports) => total !== null && (
+    <>
+      <h3 className="partner__h">{title} · US$ {compact(total)}</h3>
+      <ShareList items={items.slice(0, 5).map((p) => ({ key: p.hs, label: p.label, share: p.share, value: p.value_usd }))} />
+    </>
+  );
+  return (
+    <div className="partner" aria-live="polite">
+      {side(`${self} vende para ${name}`, t.exports_usd, t.top_exports)}
+      {side(`${self} compra de ${name}`, t.imports_usd, t.top_imports)}
+      <Foot t={t} />
+    </div>
   );
 }
 

@@ -2,6 +2,10 @@
 import Link from 'next/link';
 import { X } from '@phosphor-icons/react/dist/csr/X';
 import { LAST_SOURCE_YEAR, type HistProps } from '../lib/timeTravel';
+import { useState, type CSSProperties } from 'react';
+import { api } from '../api';
+import type { WikipediaSummary } from '../api/types';
+import { useAsync } from '../hooks/useAsync';
 import { safeHref } from '../lib/url';
 import { formatYear } from '../lib/years';
 import type { Era } from '../lib/eras';
@@ -10,7 +14,8 @@ export const CLIOPATRIA_CREDIT = 'Fronteiras históricas: Cliopatria (Seshat Glo
 
 interface BarProps {
   years: number[]; // snapshot years, ascending
-  year: number;
+  year: number; // the snapshot on the map
+  requested: number; // the year the visitor asked for (URL, link, exploration); may fall between snapshots
   era: Era; // spec 012: the map style of this year
   loading: boolean;
   count: number | null; // entities in the loaded snapshot
@@ -23,19 +28,28 @@ interface BarProps {
  * The slider moves over the LIST of snapshot years, not over time itself: recent centuries have more snapshots, so they get more
  * room. A native range input gives arrows, Home/End and PageUp/PageDown for free.
  */
-export function TimeBar({ years, year, era, loading, count, error, onYear, onExit }: BarProps) {
+export function TimeBar({ years, year, requested, era, loading, count, error, onYear, onExit }: BarProps) {
   const i = Math.max(0, years.indexOf(year));
   const step = (d: number) => onYear(years[Math.min(years.length - 1, Math.max(0, i + d))]!);
+  // Plano §3.2: the controls take the era's paper and ink (tokens from palette.ts via eras.ts); the present keeps "Signal".
+  const themed = era.id !== 'signal';
+  const eraStyle = themed ? ({ '--era-ink': era.ink, '--era-bg': era.ocean, '--era-line': era.border } as CSSProperties) : undefined;
   return (
-    <div className="timebar bracketed" role="group" aria-label="Viagem no tempo">
+    <div className={themed ? 'timebar timebar--era bracketed' : 'timebar bracketed'} style={eraStyle} role="group" aria-label="Viagem no tempo">
       <div className="timebar__head">
         <span className="timebar__label">Viagem no tempo</span>
         <output className="timebar__year" htmlFor="timebar-range" aria-live="polite">{formatYear(year)}</output>
         <span className="timebar__meta" role="status">
           {error ?? (loading ? 'carregando o mapa…' : count !== null ? `${count} ${count === 1 ? 'Estado registrado' : 'Estados registrados'}` : '')}
         </span>
-        <button className="timebar__exit" onClick={onExit}>Voltar ao presente</button>
       </div>
+      {/* Plano §4.2: borders of one year are never presented as an observation of another */}
+      {requested !== year && (
+        <p className="timebar__note" role="note">
+          Você escolheu {formatYear(requested)}. Não há retrato desse ano: o mapa mostra {formatYear(year)}, o mais próximo
+          ({Math.abs(requested - year)} {Math.abs(requested - year) === 1 ? 'ano' : 'anos'} {requested > year ? 'antes' : 'depois'} do ano escolhido).
+        </p>
+      )}
       <p className="timebar__era">Estilo do mapa: <b>{era.label}</b>
         {era.from !== null || era.to !== null ? ` (${era.from !== null ? formatYear(era.from) : 'até'}${era.from !== null && era.to !== null ? ' – ' : ' '}${era.to !== null ? formatYear(era.to) : 'em diante'})` : ''}</p>
       <div className="timebar__row">
@@ -43,6 +57,7 @@ export function TimeBar({ years, year, era, loading, count, error, onYear, onExi
         <input id="timebar-range" type="range" min={0} max={years.length - 1} step={1} value={i}
           aria-valuetext={formatYear(year)} aria-label="Ano" onChange={(e) => onYear(years[Number(e.target.value)]!)} />
         <button className="icon-btn" onClick={() => step(1)} disabled={i === years.length - 1} aria-label="Próximo retrato">›</button>
+        <button className="timebar__exit" onClick={onExit}>Voltar ao presente</button>
       </div>
       <div className="timebar__ends" aria-hidden="true"><span>{formatYear(years[0]!)}</span><span>{formatYear(years.at(-1)!)}</span></div>
       <p className="timebar__src">{CLIOPATRIA_CREDIT}. Fronteiras antigas são aproximadas.</p>
@@ -52,6 +67,34 @@ export function TimeBar({ years, year, era, loading, count, error, onYear, onExi
 
 const lifespan = (p: HistProps) =>
   `${formatYear(p.from_year)} – ${p.to_year >= LAST_SOURCE_YEAR ? 'presente' : formatYear(p.to_year)}`;
+
+// Spec 042: one request per Q-id for the whole session (a failure is not cached, so a retry can succeed).
+const wikiCache = new Map<string, Promise<WikipediaSummary | null>>();
+const loadWiki = (qid: string) => {
+  let r = wikiCache.get(qid);
+  if (!r) wikiCache.set(qid, r = api.entityWikipedia(qid).catch((e) => { wikiCache.delete(qid); throw e; }));
+  return r;
+};
+const WIKI_LONG = 600;
+
+/** "Na Wikipédia": plain text of the lead + the CC BY-SA attribution. No summary / error = nothing shown (the link below stays). */
+function WikiBlock({ qid }: { qid: string }) {
+  const req = useAsync(() => loadWiki(qid), qid);
+  const [open, setOpen] = useState(false);
+  if (req.status === 'loading') return <div className="wiki__sk sk" aria-hidden="true" />;
+  if (req.status !== 'ok' || !req.data) return null;
+  const w = req.data, url = safeHref(w.url), licence = safeHref(w.license_url);
+  const long = w.text.length > WIKI_LONG;
+  return (
+    <section className="wiki" aria-label="Na Wikipédia">
+      <h3 className="wiki__h">Na Wikipédia</h3>
+      <p id="wiki-text" lang={w.lang} className={long && !open ? 'wiki__text wiki__text--clamp' : 'wiki__text'}>{w.text}</p>
+      {long && <button className="more-btn" aria-expanded={open} aria-controls="wiki-text" onClick={() => setOpen(!open)}>{open ? 'mostrar menos' : 'mostrar mais'}</button>}
+      {url && <p><a className="news-link" href={url} target="_blank" rel="noreferrer noopener">Ler mais ↗</a></p>}
+      <p className="src">{w.attribution}.{url && <> <a href={url} target="_blank" rel="noreferrer noopener">Artigo</a></>}{licence && <> · <a href={licence} target="_blank" rel="noreferrer noopener">{w.license}</a></>}</p>
+    </section>
+  );
+}
 
 /** `modern` = the present-day country with the same pt-BR name, when there is one (link back to its full panel). */
 export function HistPanel({ p, year, modern, onClose }: { p: HistProps; year: number; modern?: string; onClose: () => void }) {
@@ -73,6 +116,7 @@ export function HistPanel({ p, year, modern, onClose }: { p: HistProps; year: nu
         {p.member_of && <div><dt>Fazia parte de</dt><dd>{p.member_of}</dd></div>}
       </dl>
       <p className="warn">Fronteiras antigas são aproximadas: o contorno é uma reconstrução, não um limite demarcado.</p>
+      {p.wikidata && <WikiBlock key={p.wikidata} qid={p.wikidata} />}
       {wiki && <a className="news-link" href={wiki} target="_blank" rel="noreferrer noopener">Ler na Wikipédia ↗</a>}
       {modern && <p><Link className="news-link" href={`/pais/${modern.toLowerCase()}`}>Ver {p.name} hoje →</Link></p>}
       <p className="note">Bandeira, capital e governante da época ainda não estão no Atlas (próxima etapa da viagem no tempo).</p>

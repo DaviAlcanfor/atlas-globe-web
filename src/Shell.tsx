@@ -2,14 +2,16 @@
 // The app chrome that lives in the root layout (spec 020): globe, readout, layer toggle, footer, glossary dialog.
 // The layout stays mounted across /, /pais/[iso2] and /glossario, so the WebGL globe is created once and never remounts.
 // Pages render into `children`: the country panel (CountryRoute) or the glossary catalog (GlossaryRoute).
+import { tradeArcLines } from './lib/tradeArcs';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
-import type { CountryDetail, GlossaryTerm, Source, Subdivision } from './api/types';
+import type { CountryDetail, Exploration, GlossaryTerm, Source, Subdivision } from './api/types';
 import type { StateRef } from './components/Globe';
 import { useAsync } from './hooks/useAsync';
-import { CountryPanel } from './components/CountryPanel';
+import { CountryPanel, type CountryTools } from './components/CountryPanel';
 import { loadTrade } from './components/Trade';
 import { Footer } from './components/Footer';
 import { InfoCard } from './components/InfoCard';
@@ -31,9 +33,13 @@ import { formatYear } from './lib/years';
 import type { MapTarget } from './lib/chatModes';
 import { HistPanel, TimeBar } from './components/TimeTravel';
 import { SearchBox, type SearchItem } from './components/SearchBox';
+import { ExplorationGuide, StartHere } from './components/Exploration';
 import { RankingLayer, rankColors } from './components/RankingLayer';
 import { AtlasProvider, countryPath, selectionFromPath, stateSlugFromPath, statePath, useAtlas } from './state';
 import { idOf } from './types';
+
+// The chatbot is off in production for now (owner, 2026-11-18); NEXT_PUBLIC_CHAT_ENABLED=true turns it back on.
+const CHAT_ENABLED = process.env.NEXT_PUBLIC_CHAT_ENABLED === 'true';
 
 // three.js touches window/WebGL at import time: browser only, and in its own chunk (pages without the globe skip ~1 MB).
 const Globe = dynamic(() => import('./components/Globe').then((m) => m.Globe), { ssr: false });
@@ -58,8 +64,9 @@ interface ShellCtx {
   data: ReturnType<typeof useAtlasData>['data'];
   state: { ref: StateRef; facts: Subdivision | undefined; sources: Source[] } | null; // spec 024: clicked state of the selected country
   clearState: () => void;
+  tools: CountryTools; // plano §3.4: "Estados" and "Comércio" act on the selected country, so they live in its panel
 }
-const ShellContext = createContext<ShellCtx>({ data: null, state: null, clearState: () => {} });
+const ShellContext = createContext<ShellCtx>({ data: null, state: null, clearState: () => {}, tools: {} });
 
 export function Shell({ children }: { children: ReactNode }) {
   return <AtlasProvider><Chrome>{children}</Chrome></AtlasProvider>;
@@ -72,7 +79,7 @@ function Chrome({ children }: { children: ReactNode }) {
   const globeRoute = path !== '/glossario' && !path.startsWith('/moeda/') && !path.startsWith('/ideias/') && !path.startsWith('/economia') && !path.startsWith('/noticias'); // full-page routes skip the globe when opened directly
   const [wantGlobe, setWantGlobe] = useState(globeRoute);
   useEffect(() => { if (globeRoute) setWantGlobe(true); }, [globeRoute]);
-  const { data, error, apiError, progress } = useAtlasData(wantGlobe);
+  const { data, glossary, error, apiError, progress } = useAtlasData(wantGlobe);
   const [chunkReady, setChunkReady] = useState(false); // the globe's code (three.js chunk) has arrived
   useEffect(() => { if (wantGlobe) void import('./components/Globe').then(() => setChunkReady(true)); }, [wantGlobe]);
   const { hoveredCountry, selectedCountry, layer, setLayer, setHoveredCountry, setSelectedCountry } = useAtlas();
@@ -201,10 +208,32 @@ function Chrome({ children }: { children: ReactNode }) {
   // Search (spec 026 follow-up): present = countries by their pt-BR name; time travel = the entities of the snapshot on screen.
   const searchItems = useMemo<SearchItem[]>(() => {
     if (timeMode) return hist ? [...hist.props.values()].map((p) => ({ id: p.name_en, name: p.name })) : [];
-    return data ? data.features.filter((f) => f.properties.ISO2).map((f) => ({ id: idOf(f), name: data.names.get(idOf(f)) ?? f.properties.NAME, iso2: f.properties.ISO2 })) : [];
-  }, [timeMode, hist, data]);
+    if (data) return data.features.filter((f) => f.properties.ISO2).map((f) => ({ id: idOf(f), name: data.names.get(idOf(f)) ?? f.properties.NAME, iso2: f.properties.ISO2 }));
+    // plano §6.2: the search only needs the API list, so it works before the map files arrive
+    return (progress.countries ?? []).map((c) => ({ id: c.iso2, name: c.name, iso2: c.iso2 }));
+  }, [timeMode, hist, data, progress.countries]);
   // spec 027: ranking layer. Catalog and ranking are fetched only while the layer is on.
   const [rankId, setRankId] = useState('HDR.HDI');
+  // Plano §2.1: a guided exploration drives what already exists: time travel (year, framing, entity) for steps in the past,
+  // the layer, ranking indicator and selected country for steps in the present.
+  const [guide, setGuide] = useState<{ ex: Exploration; step: number } | null>(null);
+  const goStep = useCallback((ex: Exploration, step: number) => {
+    const s = ex.steps[step]!;
+    if (s.year !== null) {
+      setSelectedCountry(null);
+      setHistSel(s.entity); // kept by the snapshot loader when the entity exists in the new year
+      setYear(s.year);
+    } else {
+      setYear(null);
+      if (s.layer) setLayer(s.layer);
+      if (s.rank) setRankId(s.rank);
+      setSelectedCountry(s.country);
+    }
+    setGuide({ ex, step });
+  }, [setSelectedCountry, setYear, setLayer]);
+  const guideStep = guide ? guide.ex.steps[guide.step]! : null;
+  // Leaving time travel ("Voltar ao presente") ends an exploration whose step is in the past.
+  useEffect(() => { if (guideStep && guideStep.year !== null && !timeMode) setGuide(null); }, [timeMode, guideStep]);
   const ranking = layer === 'ranking' && !timeMode;
   const catalogReq = useAsync(() => api.indicators(), ranking ? 'indicators' : null);
   const rankReq = useAsync(() => api.indicatorRanking(rankId), ranking ? rankId : null);
@@ -217,21 +246,35 @@ function Chrome({ children }: { children: ReactNode }) {
   const inPast = timeMode && hist !== null && histLines !== null ? hist : null; // the snapshot on the globe, or null in the present
   // spec 029 phase 3: arcs to the top trade partners (destinations + origins, by combined value), present only. Failure = no arcs.
   const tradeReq = useAsync(() => loadTrade(selectedCountry!), selectedCountry && !timeMode ? selectedCountry : null);
-  const partners = useMemo(() => {
+  const selfName = selectedCountry ? data?.names.get(selectedCountry) ?? data?.features.find((f) => idOf(f) === selectedCountry)?.properties.NAME : undefined;
+  const tradeLines = useMemo(() => {
     if (tradeReq.status !== 'ok') return undefined;
-    const v = new Map<string, number>();
-    for (const p of [...tradeReq.data.top_destinations, ...tradeReq.data.top_origins]) v.set(p.iso2, (v.get(p.iso2) ?? 0) + p.value_usd);
-    return [...v].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([iso]) => iso);
-  }, [tradeReq]);
+    const nameOf = (iso: string) => data?.names.get(iso) ?? data?.features.find((f) => idOf(f) === iso)?.properties.NAME;
+    return tradeArcLines(tradeReq.data.top_destinations, tradeReq.data.top_origins, selfName ?? '', nameOf);
+  }, [tradeReq, data, selfName]);
+  const partners = useMemo(() => tradeLines?.map((l) => l.iso), [tradeLines]);
   const active = hoveredCountry ?? selectedCountry;
   const countryName = useCallback((iso2: string) => data?.names.get(iso2) ?? data?.features.find((f) => idOf(f) === iso2)?.properties.NAME, [data]);
   const name = active ? countryName(active) : undefined; // pt-BR name from the API, Natural Earth's English one as fallback
   const selectedName = selectedCountry ? countryName(selectedCountry) : undefined;
-  const terms = data?.glossary ?? NO_TERMS;
+  const terms = glossary ?? NO_TERMS;
+  const searchReady = progress.countries !== null; // the search only needs the API list (or its failure, then it searches the map)
   const hoverFlag = hoveredCountry && data?.knownIds.has(hoveredCountry) ? flagPreviewUrl(hoveredCountry) : undefined;
 
+  const tools: CountryTools = {
+    states: selectedCountry ? { on: showStates, toggle: () => { if (showStates && stateSlug) clearState(); setShowStates((s) => !s); },
+      all: allStateFlags, setAll: setAllStateFlags } : undefined,
+    trade: selectedCountry && tradeLines?.length ? { on: tradeArcs, toggle: () => setTradeArcs((t) => !t) } : undefined,
+  };
+  const timeButton = <RailButton label="Viagem no tempo" icon={ClockCounterClockwise} onClick={enterTime} />;
+  const pageLinks = [
+    { href: '/noticias', label: 'Notícias', icon: Newspaper },
+    { href: '/economia', label: 'Economia', icon: CurrencyCircleDollar },
+    ...(terms.length > 0 ? [{ href: '/glossario', label: 'Glossário', icon: BookOpenText }] : []),
+  ];
+
   return (
-    <ShellContext.Provider value={{ data, state: pickedState ? { ref: pickedState, facts: factsOf(pickedState), sources: subsReq.status === 'ok' ? subsReq.data.sources : [] } : null, clearState }}>
+    <ShellContext.Provider value={{ data, state: pickedState ? { ref: pickedState, facts: factsOf(pickedState), sources: subsReq.status === 'ok' ? subsReq.data.sources : [] } : null, clearState, tools }}>
       <GlossaryProvider terms={terms} countryName={countryName} onPickCountry={setSelectedCountry}>
         {timeMode ? (
           <InfoCard label={histHover ? `Em ${formatYear(snapYear ?? year!)}` : 'Viagem no tempo'} name={histHover?.name ?? formatYear(snapYear ?? year!)} />
@@ -244,17 +287,20 @@ function Chrome({ children }: { children: ReactNode }) {
           <LoadingScreen
             target={0.4 * progress.geo + 0.15 * (progress.countries ? 1 : 0) + 0.15 * (chunkReady ? 1 : 0)}
             rendering={!!data}
-            done={globeReady}
+            done={globeReady || (searchReady && !globeFailed)} // a failed globe keeps the screen: it is where the failure is explained
             failed={globeFailed}
             countries={progress.countries}
             steps={[
               { label: 'Mapas dos países', done: progress.geo >= 1 },
               { label: 'Lista de países (API)', done: progress.countries !== null },
-              { label: 'Glossário', done: progress.glossaryDone },
               { label: 'Globo 3D', done: globeReady },
             ]}
             onSkip={() => setSkipGlobe(true)}
           />
+        )}
+        {/* plano §6.2: the screen above leaves as soon as the search works; the globe keeps loading behind this note */}
+        {wantGlobe && searchReady && !globeReady && !globeFailed && !error && !skipGlobe && (
+          <p className="globe-wait" role="status"><span className="spinner" aria-hidden="true" /> Carregando o globo 3D…</p>
         )}
         {error && (
           <p className="load-error" role="alert">
@@ -294,15 +340,22 @@ function Chrome({ children }: { children: ReactNode }) {
               onReady={onGlobeReady}
               onFlagsLoading={setFlagsLoading}
               partners={inPast || !tradeArcs ? undefined : partners}
+              view={guideStep ? guideStep.view : null}
             />
             </GlobeBoundary>}
             </div>
+            {/* plano §3.4: site destinations at the top, beside the search (on phones they stay in the menu) */}
+            {globeRoute && !timeMode && (
+              <nav className="topnav" aria-label="Páginas">
+                {pageLinks.map((l) => <Link key={l.href} className="topnav__link" href={l.href}><l.icon size={15} weight="light" aria-hidden />{l.label}</Link>)}
+              </nav>
+            )}
             {globeRoute && searchItems.length > 0 && (
               <SearchBox items={searchItems} placeholder={timeMode ? 'Buscar Estado neste ano' : 'Buscar país'}
                 onPick={timeMode ? setHistSel : setSelectedCountry} />
             )}
             {timeMode && years.length > 0 && (
-              <TimeBar years={years} year={snapYear ?? years[0]!} era={eraOf(snapYear ?? years[0]!)} loading={hist?.year !== snapYear && !histError} count={hist?.year === snapYear ? hist.features.length : null}
+              <TimeBar years={years} year={snapYear ?? years[0]!} requested={year ?? snapYear ?? years[0]!} era={eraOf(snapYear ?? years[0]!)} loading={hist?.year !== snapYear && !histError} count={hist?.year === snapYear ? hist.features.length : null}
                 error={histError} onYear={setYear} onExit={() => setYear(null)} />
             )}
             {/* No snapshots (API not imported yet) or the list failed: say so and offer the way back, never a dead end. */}
@@ -317,6 +370,10 @@ function Chrome({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
+            {globeRoute && guide && (
+              <ExplorationGuide exploration={guide.ex} step={guide.step} onStep={(i) => goStep(guide.ex, i)} onClose={() => setGuide(null)} />
+            )}
+            {globeRoute && !guide && !timeMode && !selectedCountry && layer === 'content' && searchReady && <StartHere onStart={(id) => { api.exploration(id).then((ex) => goStep(ex, 0), () => {}); }} />}
             {timeMode && histProps && <HistPanel p={histProps} year={snapYear ?? year!} modern={modernByName.get(histProps.name)} onClose={() => setHistSel(null)} />}
             {!timeMode && <LayerToggle layer={layer}
               ranking={ranking && (
@@ -324,17 +381,12 @@ function Chrome({ children }: { children: ReactNode }) {
                   ranking={rankData} error={rankReq.status === 'error' ? rankReq.error.message : undefined}
                   nameOf={(iso) => countryName(iso) ?? iso} onPick={setSelectedCountry} />
               )} onChange={setLayer} regimes={data.regimes} flagsLoading={flagsLoading}
-              states={selectedCountry ? { on: showStates, toggle: () => { if (showStates && stateSlug) clearState(); setShowStates((s) => !s); },
-                all: allStateFlags, setAll: setAllStateFlags } : undefined}
-              trade={selectedCountry && partners?.length ? { on: tradeArcs, toggle: () => setTradeArcs((t) => !t) } : undefined}>
-              <RailButton label="Viagem no tempo" icon={ClockCounterClockwise} onClick={enterTime} />
-              <RailButton label="Notícias" icon={Newspaper} href="/noticias" />
-              <RailButton label="Economia" icon={CurrencyCircleDollar} href="/economia" />
-              {terms.length > 0 && <RailButton label="Glossário" icon={BookOpenText} href="/glossario" />}
-            </LayerToggle>}
+              trade={tools.trade?.on && tradeLines?.length ? { iso2: selectedCountry!, self: selfName ?? '', lines: tradeLines } : undefined}
+              time={timeButton}
+              pages={pageLinks.map((l) => <RailButton key={l.href} label={l.label} icon={l.icon} href={l.href} />)} />}
           </>
         )}
-        {globeRoute && <ChatDrawer onCountries={onChatCountries} onMap={onChatMap} known={knownIso} screen={{
+        {globeRoute && CHAT_ENABLED && <ChatDrawer onCountries={onChatCountries} onMap={onChatMap} known={knownIso} screen={{
           country: selectedCountry ? data?.names.get(selectedCountry) ?? null : null, layer, year: timeMode ? snapYear ?? year : null }} />}
         {children}
         <Footer />
@@ -348,17 +400,22 @@ function Chrome({ children }: { children: ReactNode }) {
  * country; undefined = the server could not ask, so the panel fetches in the browser).
  */
 export function CountryRoute({ slug, initial }: { slug: string; initial: CountryDetail | null | undefined }) {
-  const { data, state, clearState } = useContext(ShellContext);
+  const { data, state, clearState, tools } = useContext(ShellContext);
   const { selectedCountry, setSelectedCountry } = useAtlas();
   const id = selectionFromPath(`/pais/${slug}`) ?? slug;
-  // A click updates the selection before the new page arrives; the old panel steps aside instead of showing stale data.
-  if (selectedCountry !== id) return null;
+  // A click updates the selection before the new page arrives: the old panel gives way to a skeleton of the new one
+  // (plano §6.2) instead of showing stale data or nothing.
+  if (selectedCountry !== id) {
+    if (!selectedCountry) return null;
+    const pendingName = data?.names.get(selectedCountry) ?? data?.features.find((f) => idOf(f) === selectedCountry)?.properties.NAME ?? selectedCountry;
+    return <CountryPanel key={selectedCountry} iso2={selectedCountry} name={pendingName} inApi pending onClose={() => setSelectedCountry(null)} />;
+  }
   const feature = data?.features.find((f) => idOf(f) === id);
   const polygonName = feature?.properties.NAME;
-  const inApi = initial !== undefined ? initial !== null : data ? data.knownIds.has(id) : true;
+  const inApi = initial !== undefined ? initial !== null : data?.countriesReady ? data.knownIds.has(id) : true;
   return (
     <CountryPanel key={id} iso2={id} name={initial?.name ?? polygonName ?? id} inApi={inApi} initial={initial ?? undefined} lat={feature?.properties.lat}
-      subdivision={state ?? undefined} onCloseSubdivision={clearState}
+      subdivision={state ?? undefined} onCloseSubdivision={clearState} tools={tools}
       onClose={() => setSelectedCountry(null)} />
   );
 }

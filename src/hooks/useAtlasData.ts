@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import type { CountrySummary, GlossaryTerm } from '../api/types';
 import { mergeCountries } from '../lib/merge';
@@ -12,7 +12,7 @@ interface Data {
   regimes: Map<string, string>;
   capitals: ReturnType<typeof mergeCountries>['capitals'];
   names: ReturnType<typeof mergeCountries>['names'];
-  glossary: GlossaryTerm[];
+  countriesReady: boolean; // false while the API list is on its way: knownIds/contentIds are still empty, not "no data"
 }
 
 /** What the loading screen can show before `data` is complete (spec 021). */
@@ -47,11 +47,14 @@ async function getJson(file: keyof typeof GEO_BYTES, onBytes: (n: number) => voi
 }
 
 /**
- * Static geometry (public/data) + the country list from the API ("has content", micro-state markers, regime).
+ * Static geometry (public/data) + the country list from the API ("has content", micro-state markers, regime) + the glossary.
+ * Plano §6.2: each piece is published as soon as it arrives instead of waiting for all of them. `data` exists once the
+ * geometry is in (the globe needs nothing else) and is merged again when the API list lands; the glossary comes on its own.
  * `enabled = false` (pages without the globe, e.g. /glossario opened directly) loads nothing until it turns true.
  */
 export function useAtlasData(enabled = true) {
-  const [data, setData] = useState<Data | null>(null);
+  const [geo, setGeo] = useState<{ features: CountryFeature[]; lines: Lines } | null>(null);
+  const [glossary, setGlossary] = useState<GlossaryTerm[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [progress, setProgress] = useState<LoadProgress>({ geo: 0, countries: null, glossaryDone: false });
@@ -65,19 +68,24 @@ export function useAtlasData(enabled = true) {
         setProgress((p) => ({ ...p, geo: (got['modern.geojson'] + got['lines.json']) / GEO_TOTAL }));
       });
     // The API being down must not take the map with it: geometry is static, so show the globe (all hatched) plus a banner.
-    const countries = api
+    api
       .countries()
       .catch((e: Error) => { setApiError(e.message); return [] as CountrySummary[]; })
-      .then((l) => { setProgress((p) => ({ ...p, countries: l })); return l; });
+      .then((l) => setProgress((p) => ({ ...p, countries: l })));
     // v1.1 endpoint: production may still be v1.0 (404). No glossary just means no info icons, never an error banner.
-    const glossary = api
+    api
       .glossary()
       .catch(() => [] as GlossaryTerm[])
-      .then((t) => { setProgress((p) => ({ ...p, glossaryDone: true })); return t; });
-    Promise.all([get('modern.geojson'), get('lines.json'), countries, glossary])
-      .then(([geo, lines, list, terms]) => setData({ ...mergeCountries(geo.features, list), lines, glossary: terms }))
+      .then((t) => { setGlossary(t); setProgress((p) => ({ ...p, glossaryDone: true })); });
+    Promise.all([get('modern.geojson'), get('lines.json')])
+      .then(([g, lines]) => setGeo({ features: g.features, lines }))
       .catch((e: Error) => setError(e.message));
   }, [enabled]);
 
-  return { data, error, apiError, progress };
+  const list = progress.countries;
+  const data = useMemo<Data | null>(
+    () => (geo ? { ...mergeCountries(geo.features, list ?? []), lines: geo.lines, countriesReady: list !== null } : null),
+    [geo, list],
+  );
+  return { data, glossary, error, apiError, progress };
 }

@@ -42,6 +42,14 @@ export interface paths {
     /** Country News */
     get: operations["country_news_v1_countries__iso2__news_get"];
   };
+  "/v1/countries/{iso2}/nobel": {
+    /** Get Nobel */
+    get: operations["get_nobel_v1_countries__iso2__nobel_get"];
+  };
+  "/v1/countries/{iso2}/organizations": {
+    /** Get Organizations */
+    get: operations["get_organizations_v1_countries__iso2__organizations_get"];
+  };
   "/v1/countries/{iso2}/people": {
     /** List People */
     get: operations["list_people_v1_countries__iso2__people_get"];
@@ -54,9 +62,17 @@ export interface paths {
     /** List Subdivisions */
     get: operations["list_subdivisions_v1_countries__iso2__subdivisions_get"];
   };
+  "/v1/countries/{iso2}/tech": {
+    /** Get Tech */
+    get: operations["get_tech_v1_countries__iso2__tech_get"];
+  };
   "/v1/countries/{iso2}/trade": {
     /** Get Trade */
     get: operations["get_trade_v1_countries__iso2__trade_get"];
+  };
+  "/v1/countries/{iso2}/trade/{partner}": {
+    /** Get Partner Trade */
+    get: operations["get_partner_trade_v1_countries__iso2__trade__partner__get"];
   };
   "/v1/currencies/{code}": {
     /** Get Currency */
@@ -69,6 +85,21 @@ export interface paths {
   "/v1/economy/compare": {
     /** Compare */
     get: operations["compare_v1_economy_compare_get"];
+  };
+  "/v1/entities/{qid}/wikipedia": {
+    /**
+     * Entity Wikipedia
+     * @description spec 042: Wikipedia summary of a historical-map entity by its Wikidata Q-id (the `wikidata` of a snapshot feature).
+     */
+    get: operations["entity_wikipedia_v1_entities__qid__wikipedia_get"];
+  };
+  "/v1/explorations": {
+    /** Explorations */
+    get: operations["explorations_v1_explorations_get"];
+  };
+  "/v1/explorations/{exploration_id}": {
+    /** Exploration */
+    get: operations["exploration_v1_explorations__exploration_id__get"];
   };
   "/v1/glossary": {
     /** List Glossary */
@@ -98,6 +129,10 @@ export interface paths {
     /** Indicator Ranking */
     get: operations["indicator_ranking_v1_indicators__id__ranking_get"];
   };
+  "/v1/live/events": {
+    /** Live Events */
+    get: operations["live_events_v1_live_events_get"];
+  };
   "/v1/meta": {
     /** Get Meta */
     get: operations["get_meta_v1_meta_get"];
@@ -105,6 +140,10 @@ export interface paths {
   "/v1/news": {
     /** List News */
     get: operations["list_news_v1_news_get"];
+  };
+  "/v1/organizations": {
+    /** List Organizations */
+    get: operations["list_organizations_v1_organizations_get"];
   };
   "/v1/polities": {
     /** List Polities */
@@ -149,6 +188,7 @@ export interface components {
     ChatIn: {
       /** Messages */
       messages: components["schemas"]["ChatMessage"][];
+      mode?: components["schemas"]["Mode"] | null;
     };
     /** ChatMessage */
     ChatMessage: {
@@ -292,6 +332,39 @@ export interface components {
       /** Items */
       items: components["schemas"]["CountrySummary"][];
     };
+    /** CountryMembership */
+    CountryMembership: {
+      /** Id */
+      id: string;
+      /** Joined */
+      joined: string;
+      /** Label */
+      label: string;
+      /** Left */
+      left: string | null;
+      /** Note */
+      note: string | null;
+      /** Suspended */
+      suspended: boolean;
+    };
+    /** CountryNobel */
+    CountryNobel: {
+      /** Affiliated */
+      affiliated: number;
+      /** Born */
+      born: number;
+      /** Items */
+      items: components["schemas"]["NobelPrizeOut"][];
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+    };
+    /** CountryOrganizations */
+    CountryOrganizations: {
+      /** Items */
+      items: components["schemas"]["CountryMembership"][];
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+    };
     /** CountryProfile */
     CountryProfile: {
       composition: components["schemas"]["CompositionOut"];
@@ -321,6 +394,15 @@ export interface components {
       regime_id: string | null;
       /** Region */
       region: string | null;
+    };
+    /** CountryTechOut */
+    CountryTechOut: {
+      /** Products */
+      products: components["schemas"]["TechProduct"][];
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Year */
+      year: number | null;
     };
     /** CountryTradeOut */
     CountryTradeOut: {
@@ -443,6 +525,67 @@ export interface components {
       year_end: number | null;
       /** Year Start */
       year_start: number;
+    };
+    /** Exploration */
+    Exploration: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Steps */
+      steps: components["schemas"]["ExplorationStep"][];
+      /** Updated At */
+      updated_at: string;
+    };
+    /** ExplorationList */
+    ExplorationList: {
+      /** Items */
+      items: components["schemas"]["ExplorationSummary"][];
+    };
+    /** ExplorationSection */
+    ExplorationSection: {
+      /** Source Ids */
+      source_ids: string[];
+      /** Text */
+      text: string;
+    };
+    /** ExplorationStep */
+    ExplorationStep: {
+      /** Country */
+      country: string | null;
+      /** Entity */
+      entity: string | null;
+      /** Layer */
+      layer: ("content" | "regime" | "flags" | "geoguessr" | "ranking") | null;
+      /** Look */
+      look: string;
+      /** Rank */
+      rank: string | null;
+      /** Sections */
+      sections: components["schemas"]["ExplorationSection"][];
+      /** Title */
+      title: string;
+      view: components["schemas"]["ExplorationView"];
+      /** Year */
+      year: number | null;
+    };
+    /** ExplorationSummary */
+    ExplorationSummary: {
+      /** Id */
+      id: string;
+      /** Question */
+      question: string;
+    };
+    /** ExplorationView */
+    ExplorationView: {
+      /** Altitude */
+      altitude: number;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
     };
     /** GlossaryList */
     GlossaryList: {
@@ -664,6 +807,44 @@ export interface components {
       /** Year */
       year: number;
     };
+    /** LiveEventList */
+    LiveEventList: {
+      /** Fetched At */
+      fetched_at: string | null;
+      /** Items */
+      items: components["schemas"]["LiveEventOut"][];
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+    };
+    /** LiveEventOut */
+    LiveEventOut: {
+      /** Id */
+      id: string;
+      /** Lat */
+      lat: number;
+      /** Lng */
+      lng: number;
+      /** Magnitude */
+      magnitude: number | null;
+      /** Magnitude Unit */
+      magnitude_unit: string | null;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "usgs" | "eonet";
+      /** Time */
+      time: string;
+      /** Title */
+      title: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "earthquake" | "wildfire" | "severe_storm" | "volcano" | "flood" | "landslide" | "dust_haze" | "temp_extreme" | "drought" | "snow";
+      /** Url */
+      url: string | null;
+    };
     /** Marker */
     Marker: {
       /** Lat */
@@ -685,6 +866,12 @@ export interface components {
       /** Year Min */
       year_min: number;
     };
+    /**
+     * Mode
+     * @description spec 039: only ever set from the request's `mode` field, never from user or tool text.
+     * @enum {string}
+     */
+    Mode: "learn" | "analyse" | "tell";
     /** NamePeriod */
     NamePeriod: {
       /** From Year */
@@ -727,6 +914,104 @@ export interface components {
       next: string | null;
       /** Sources */
       sources: components["schemas"]["Source"][];
+    };
+    /** NobelAffiliation */
+    NobelAffiliation: {
+      /** City */
+      city: string | null;
+      /** Iso2 */
+      iso2: string | null;
+      /** Name */
+      name: string;
+    };
+    /** NobelPrizeOut */
+    NobelPrizeOut: {
+      /** Affiliated Here */
+      affiliated_here: boolean;
+      /** Affiliations */
+      affiliations: components["schemas"]["NobelAffiliation"][];
+      /** Born Here */
+      born_here: boolean;
+      /**
+       * Category
+       * @enum {string}
+       */
+      category: "physics" | "chemistry" | "medicine" | "literature" | "peace" | "economics";
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "person" | "organization";
+      /** Laureate Id */
+      laureate_id: string;
+      /** Motivation */
+      motivation: string | null;
+      /** Name */
+      name: string;
+      /** Portion */
+      portion: string | null;
+      /** Url */
+      url: string;
+      /** Wikipedia Url */
+      wikipedia_url: string | null;
+      /** Year */
+      year: number;
+    };
+    /** Organization */
+    Organization: {
+      /** Icon */
+      icon: string | null;
+      /** Id */
+      id: string;
+      /** Label */
+      label: string;
+      /** Members */
+      members: components["schemas"]["OrganizationMember"][];
+      /** Note */
+      note: string | null;
+      /** Short */
+      short: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Wikidata Qid */
+      wikidata_qid: string | null;
+    };
+    /** OrganizationList */
+    OrganizationList: {
+      /** Items */
+      items: components["schemas"]["Organization"][];
+    };
+    /** OrganizationMember */
+    OrganizationMember: {
+      /** Iso2 */
+      iso2: string;
+      /** Joined */
+      joined: string;
+      /** Left */
+      left: string | null;
+      /** Note */
+      note: string | null;
+      /** Suspended */
+      suspended: boolean;
+    };
+    /** PartnerTrade */
+    PartnerTrade: {
+      /** Exports Usd */
+      exports_usd: number | null;
+      /** Imports Usd */
+      imports_usd: number | null;
+      /** Iso2 */
+      iso2: string;
+      /** Partner */
+      partner: string;
+      /** Sources */
+      sources: components["schemas"]["Source"][];
+      /** Top Exports */
+      top_exports: components["schemas"]["TradeProduct"][];
+      /** Top Imports */
+      top_imports: components["schemas"]["TradeProduct"][];
+      /** Year */
+      year: number;
     };
     /** Party */
     Party: {
@@ -843,6 +1128,7 @@ export interface components {
       /** Updated At */
       updated_at: string;
       wikipedia: components["schemas"]["Wikipedia"] | null;
+      wikipedia_summary: components["schemas"]["WikipediaSummary"] | null;
     };
     /** PolityList */
     PolityList: {
@@ -1098,6 +1384,24 @@ export interface components {
       /** Year */
       year: number | null;
     };
+    /** TechProduct */
+    TechProduct: {
+      /**
+       * Flow
+       * @enum {string}
+       */
+      flow: "export" | "import";
+      /** Hs */
+      hs: string;
+      /** Label */
+      label: string;
+      /** Partners */
+      partners: components["schemas"]["TradePartner"][];
+      /** Share */
+      share: number;
+      /** Value Usd */
+      value_usd: number;
+    };
     /** TradePartner */
     TradePartner: {
       /** Iso2 */
@@ -1133,6 +1437,30 @@ export interface components {
     };
     /** Wikipedia */
     Wikipedia: {
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
+    /**
+     * WikipediaSummary
+     * @description spec 042 (CR-018): Wikipedia lead, CC BY-SA 4.0. Clients must show `attribution` and link `url` and `license_url`.
+     */
+    WikipediaSummary: {
+      /** Attribution */
+      attribution: string;
+      /** Fetched At */
+      fetched_at: string;
+      /** Lang */
+      lang: string;
+      /** License */
+      license: string;
+      /** License Url */
+      license_url: string;
+      /** Revision */
+      revision: number | null;
+      /** Text */
+      text: string;
       /** Title */
       title: string;
       /** Url */
@@ -1362,6 +1690,50 @@ export interface operations {
       };
     };
   };
+  /** Get Nobel */
+  get_nobel_v1_countries__iso2__nobel_get: {
+    parameters: {
+      path: {
+        iso2: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CountryNobel"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Organizations */
+  get_organizations_v1_countries__iso2__organizations_get: {
+    parameters: {
+      path: {
+        iso2: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CountryOrganizations"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** List People */
   list_people_v1_countries__iso2__people_get: {
     parameters: {
@@ -1432,6 +1804,28 @@ export interface operations {
       };
     };
   };
+  /** Get Tech */
+  get_tech_v1_countries__iso2__tech_get: {
+    parameters: {
+      path: {
+        iso2: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CountryTechOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Trade */
   get_trade_v1_countries__iso2__trade_get: {
     parameters: {
@@ -1444,6 +1838,29 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["CountryTradeOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Partner Trade */
+  get_partner_trade_v1_countries__iso2__trade__partner__get: {
+    parameters: {
+      path: {
+        iso2: string;
+        partner: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PartnerTrade"];
         };
       };
       /** @description Validation Error */
@@ -1519,6 +1936,64 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EconomyCompare"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Entity Wikipedia
+   * @description spec 042: Wikipedia summary of a historical-map entity by its Wikidata Q-id (the `wikidata` of a snapshot feature).
+   */
+  entity_wikipedia_v1_entities__qid__wikipedia_get: {
+    parameters: {
+      path: {
+        qid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["WikipediaSummary"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Explorations */
+  explorations_v1_explorations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ExplorationList"];
+        };
+      };
+    };
+  };
+  /** Exploration */
+  exploration_v1_explorations__exploration_id__get: {
+    parameters: {
+      path: {
+        exploration_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Exploration"];
         };
       };
       /** @description Validation Error */
@@ -1632,6 +2107,31 @@ export interface operations {
       };
     };
   };
+  /** Live Events */
+  live_events_v1_live_events_get: {
+    parameters: {
+      query?: {
+        /** @description ISO 8601; default and minimum: 7 days ago */
+        since?: string | null;
+        /** @description comma-separated event types */
+        type?: string | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LiveEventList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Meta */
   get_meta_v1_meta_get: {
     responses: {
@@ -1667,6 +2167,17 @@ export interface operations {
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Organizations */
+  list_organizations_v1_organizations_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OrganizationList"];
         };
       };
     };

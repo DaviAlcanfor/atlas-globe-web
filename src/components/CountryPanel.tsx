@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import Link from 'next/link';
 import { api } from '../api';
 import { isNotFound } from '../api/client';
 import type { CountryDetail, Event, PolityDetail, Source } from '../api/types';
@@ -9,6 +10,10 @@ import { STREETVIEW } from '../lib/streetview';
 import { X } from '@phosphor-icons/react/dist/csr/X';
 import { ArrowsIn } from '@phosphor-icons/react/dist/csr/ArrowsIn';
 import { ArrowsOut } from '@phosphor-icons/react/dist/csr/ArrowsOut';
+import { ArrowsLeftRight } from '@phosphor-icons/react/dist/csr/ArrowsLeftRight';
+import { Flag } from '@phosphor-icons/react/dist/csr/Flag';
+import { FlagPennant } from '@phosphor-icons/react/dist/csr/FlagPennant';
+import { SquaresFour } from '@phosphor-icons/react/dist/csr/SquaresFour';
 import { Hint } from './Hint';
 import { CountUp } from './CountUp';
 import { LabelIcon } from './icons';
@@ -24,10 +29,17 @@ import { IdeologySection } from './Ideologies';
 import type { StateRef } from './Globe';
 import type { Subdivision } from '../api/types';
 import { Section } from './Section';
+import { PanelAnchor, PanelIndex, scrollPanelTo, type PanelSectionId } from './PanelIndex';
 import { Term } from './Term';
 import { splitLeaders } from '../lib/leaders';
 import { day, safeHref } from '../lib/url';
 import { formatRange, formatYear } from '../lib/years';
+
+/** plano §3.4: map actions that belong to the selected country, shown in its panel header. Absent = not available. */
+export interface CountryTools {
+  states?: { on: boolean; toggle: () => void; all: boolean; setAll: (all: boolean) => void }; // subdivisions on the globe
+  trade?: { on: boolean; toggle: () => void }; // trade arcs (spec 029 phase 3); only when the country has trade data
+}
 
 interface Props {
   iso2: string;
@@ -38,6 +50,8 @@ interface Props {
   subdivision?: { ref: StateRef; facts: Subdivision | undefined; sources?: Source[] }; // spec 024: clicked state
   onCloseSubdivision?: () => void;
   onClose: () => void;
+  tools?: CountryTools;
+  pending?: boolean; // the country's page is still on its way: show the skeleton, fetch nothing (the page brings the data)
 }
 
 const nf = (n: number) => n.toLocaleString('pt-BR');
@@ -76,26 +90,29 @@ function Skeleton() {
   );
 }
 
-export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose }: Props) {
+export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onCloseSubdivision, onClose, tools, pending }: Props) {
   // Not in the API's list (e.g. polygons without an ISO code) or already loaded on the server: nothing to fetch (key null = idle).
-  const fetched = useAsync(() => api.country(iso2), inApi && !initial ? iso2 : null);
+  const fetched = useAsync(() => api.country(iso2), inApi && !initial && !pending ? iso2 : null);
   const state: typeof fetched = initial ? { status: 'ok', data: initial } : fetched;
   const title = state.status === 'ok' ? state.data.name : name;
   const [full, setFull] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
 
   let body: ReactNode;
-  if (!inApi || (state.status === 'error' && isNotFound(state.error))) {
+  if (pending) {
+    body = <Skeleton />;
+  } else if (!inApi || (state.status === 'error' && isNotFound(state.error))) {
     body = <p className="empty">Ainda não há dados para este território.</p>;
   } else if (state.status === 'error') {
     body = <p role="alert" className="empty">Não foi possível carregar {name}: {state.error.message}</p>;
   } else if (state.status !== 'ok') {
     body = <Skeleton />;
   } else {
-    body = <Details c={state.data} lat={lat} />;
+    body = <Details c={state.data} lat={lat} panel={panelRef} trade={tools?.trade} />;
   }
 
   return (
-    <aside lang="pt-BR" className={full ? 'panel bracketed panel--full' : 'panel bracketed'} aria-label={`Detalhes de ${title}`}>
+    <aside ref={panelRef} lang="pt-BR" className={full ? 'panel bracketed panel--full' : 'panel bracketed'} aria-label={`Detalhes de ${title}`}>
       <header className="panel__head">
         <h1 className="sr-only">Atlas: {title}</h1> {/* the page's only h1 (spec 037 B); the visible title is the h2 below it */}
         <div className="panel__title">
@@ -103,12 +120,14 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
           <h2>{title}</h2>
         </div>
         <div className="panel__actions">
-          {/* spec 030: phones only (half-height sheet <-> full screen) */}
+          {/* spec 030: phones, half-height sheet <-> full screen; plano §3.3: desktop, normal <-> wide reading mode */}
           <button className="icon-btn panel__grow" onClick={() => setFull((f) => !f)} aria-label={full ? 'Recolher painel' : 'Expandir painel'} aria-pressed={full}>
             {full ? <ArrowsIn size={16} weight="light" aria-hidden="true" /> : <ArrowsOut size={16} weight="light" aria-hidden="true" />}
           </button>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar painel"><X size={16} weight="light" aria-hidden="true" /></button>
         </div>
+        {tools && <PanelTools tools={tools} />}
+        {state.status === 'ok' && inApi && <PanelIndex key={iso2} panel={panelRef} />}
       </header>
       {subdivision && <SubdivisionCard key={subdivision.ref.id ?? subdivision.ref.name} name={subdivision.ref.name} facts={subdivision.facts} sources={subdivision.sources} onClose={() => onCloseSubdivision?.()} />}
       {body}
@@ -116,7 +135,49 @@ export function CountryPanel({ iso2, name, inApi, initial, lat, subdivision, onC
   );
 }
 
-function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
+/**
+ * Plano §2.1 (páginas de países): questions that lead to what this panel and its pages already show. Nothing is answered here;
+ * each question opens the section (or page, or map action) where the data is. The trade question needs trade data.
+ */
+function PanelQuestions({ iso2, panel, trade }: { iso2: string; panel: RefObject<HTMLElement | null>; trade?: CountryTools['trade'] }) {
+  const go = (id: PanelSectionId) => panel.current && scrollPanelTo(panel.current, id);
+  const ask = (q: string, onClick: () => void) => <li key={q}><button type="button" className="pq__q" onClick={onClick}>{q}</button></li>;
+  return (
+    <section className="pq" aria-label="Perguntas para explorar">
+      <p className="pq__label">Perguntas para explorar</p>
+      <ul>
+        {trade && ask('Com quem o país mais negocia?', () => { if (!trade.on) trade.toggle(); go('painel-economia'); })}
+        {ask('Do que vive a economia do país?', () => go('painel-economia'))}
+        <li><Link className="pq__q" href={`/economia/${iso2.toLowerCase()}`}>Como a economia mudou nas últimas décadas?</Link></li>
+        {ask('Como vive o povo?', () => go('painel-sociedade'))}
+        {ask('Quem governa o país hoje?', () => go('painel-politica'))}
+        {ask('Que acontecimentos marcaram a história do país?', () => go('painel-historia'))}
+      </ul>
+    </section>
+  );
+}
+
+function ToolButton({ label, icon: Ico, pressed, onClick }: { label: string; icon: typeof Flag; pressed: boolean; onClick: () => void }) {
+  return <button type="button" className="ptool" aria-pressed={pressed} onClick={onClick}><Ico size={14} weight="light" aria-hidden="true" />{label}</button>;
+}
+
+function PanelTools({ tools: { states, trade } }: { tools: CountryTools }) {
+  if (!states && !trade) return null;
+  return (
+    <div className="ptools" role="group" aria-label="Mostrar no mapa">
+      {states && <ToolButton label="Estados" icon={SquaresFour} pressed={states.on} onClick={states.toggle} />}
+      {trade && <ToolButton label="Comércio" icon={ArrowsLeftRight} pressed={trade.on} onClick={trade.toggle} />}
+      {states?.on && (
+        <>
+          <ToolButton label="Todas as bandeiras" icon={Flag} pressed={states.all} onClick={() => states.setAll(true)} />
+          <ToolButton label="Só a selecionada" icon={FlagPennant} pressed={!states.all} onClick={() => states.setAll(false)} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Details({ c, lat, panel, trade }: { c: CountryDetail; lat?: number; panel: RefObject<HTMLElement | null>; trade?: CountryTools['trade'] }) {
   const pop = c.population;
   const density = pop && c.area_km2 ? pop.value / c.area_km2 : null;
   const flag = safeHref(c.flag_url);
@@ -143,6 +204,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
 
   return (
     <>
+      <PanelAnchor id="painel-geral" />
       <div className="hero">
         {flag ? <img className="flag" src={flag} alt={`Bandeira: ${c.name}`} /> : <div className="flag flag--none">sem bandeira</div>}
         <div>
@@ -155,6 +217,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       </div>
       {c.summary && <p className="lead">{c.summary}</p>}
       <BriefSection iso2={c.iso2} />
+      <PanelQuestions iso2={c.iso2} panel={panel} trade={trade} />
 
       <div className="stats">
         <Stat label="População" value={pop && <CountUp value={pop.value} format={fmtInt} />}
@@ -164,6 +227,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
         <Stat label="Regime" value={c.regime && <Term id={c.regime_id}>{c.regime}</Term>} small foot={c.regime && !c.regime_id && 'texto não verificado'} />
       </div>
 
+      <PanelAnchor id="painel-economia" />
       <ProfileSection iso2={c.iso2} />
 
       {c.languages_spoken?.length ? <LanguagesSection items={c.languages_spoken} /> : (
@@ -174,6 +238,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       <Section title="Moedas">
         {c.currencies.length ? <ul className="chips">{c.currencies.map((x) => <li key={x.code} className="chips__li"><CurrencyChip cur={x} /></li>)}</ul> : <NoData />}
       </Section>
+      <PanelAnchor id="painel-politica" />
       <Section title="Organizações">
         <Chips items={c.memberships} render={(m) => <Term label={m}>{m}</Term>} />
       </Section>
@@ -193,6 +258,7 @@ function Details({ c, lat }: { c: CountryDetail; lat?: number }) {
       <IdeologySection iso2={c.iso2} />
       <PeopleSection iso2={c.iso2} />
 
+      <PanelAnchor id="painel-historia" />
       <Section title="História">
         <HistorySummary iso2={c.iso2} curated={c.timeline}
           renderTimeline={(events, sources) => <Timeline events={events} sources={sources.length ? sources : c.sources} />} />

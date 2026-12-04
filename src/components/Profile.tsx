@@ -7,6 +7,7 @@ import { INDICATOR_EXPLANATIONS, INDICATOR_TERMS } from '../lib/explanations';
 import { regimeOther, regimePalette } from '../lib/palette';
 import { ECONOMY_SUMMARY_RULE, economySummary, formatIndicator, indicatorTip, pct, rankText, rulerPos, topSlices, type Slice } from '../lib/profile';
 import { Hint } from './Hint';
+import { PanelAnchor } from './PanelIndex';
 import { Section } from './Section';
 import { Tooltip } from './Tooltip';
 import { TradeSection } from './Trade';
@@ -117,5 +118,5 @@ function Economy({ p }: { p: CountryProfile }) {
 export function ProfileSection({ iso2 }: { iso2: string }) {
   const s = useAsync(() => api.profile(iso2), iso2);
   const ok = s.status === 'ok';
-  return <>{ok && <Economy p={s.data} />}<TradeSection iso2={iso2} fold /><StockSection iso2={iso2} />{ok && <Groups p={s.data} />}</>;
+  return <>{ok && <Economy p={s.data} />}<TradeSection iso2={iso2} fold /><StockSection iso2={iso2} /><PanelAnchor id="painel-sociedade" />{ok && <Groups p={s.data} />}</>;
 }

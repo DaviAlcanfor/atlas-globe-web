@@ -3,7 +3,7 @@
 import { chromium, type Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
-const base = (process.argv[2] ?? 'https://atlas-web-ruddy.vercel.app').replace(/\/$/, '');
+const base = (process.argv[2] ?? 'https://explore-atlas.vercel.app').replace(/\/$/, '');
 const out = 'docs/screenshots';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

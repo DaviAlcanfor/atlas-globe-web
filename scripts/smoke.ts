@@ -2,7 +2,7 @@
 // Usage: npm run smoke [-- <base url>]   (default: production)
 import { chromium } from "playwright";
 
-const base = (process.argv[2] ?? "https://atlas-web-ruddy.vercel.app/").replace(/\/?$/, "/");
+const base = (process.argv[2] ?? "https://explore-atlas.vercel.app/").replace(/\/?$/, "/");
 const browser = await chromium.launch();
 const errors: string[] = [];
 for (const route of ["", "pais/br", "glossario"]) {

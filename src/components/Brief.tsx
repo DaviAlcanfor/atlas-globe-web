@@ -1,5 +1,5 @@
-// Spec 022: "Em resumo" at the top of the country panel. The text is a formula over the API's own facts; when `method` names a
-// model, that model only reworded it (the API rejects any rewording that adds or changes a number). Any failure hides the block.
+// Spec 022: "Em resumo" at the top of the country panel. The text is a formula over the API's own facts (`method` "template").
+// Older imports may still say "template+<model>" (an AI rewording, removed in 2026-12); the label below covers both. Any failure hides the block.
 import { api } from '../api';
 import { useAsync } from '../hooks/useAsync';
 import { safeHref } from '../lib/url';
